@@ -9,7 +9,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{
   color-scheme: light;
@@ -187,8 +186,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
     </div>
     <div class="actions">
       <div class="status"><i class="dot off" id="dot"></i><span id="statusTxt">Sin datos</span></div>
-      <button class="btn" id="btnRefresh" title="Vuelve a leer el archivo Reporte_Comercial_AGILONE de Drive">⟳ Actualizar</button>
-      <label class="btn ghost" title="Cargar el archivo de Excel manualmente">⇪ Cargar archivo<input type="file" id="file" accept=".xlsx,.xls" hidden></label>
+      <button class="btn" id="btnRefresh" title="Vuelve a leer el Google Sheet Reporte_Comercial_AGILONE">⟳ Actualizar</button>
       <button class="btn ghost" id="btnOut">Salir</button>
     </div>
   </div>
@@ -292,12 +290,6 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
     <section class="panel" id="p-meta" hidden>
       <div class="section-title" style="margin-top:18px"><h3>Cumplimiento de la meta diaria · 70 contactos</h3><span>Brillit Piñeros · Paula Farfán · Angela Aparicio · Paula Cubillos</span></div>
       <div class="grid g4" id="metaCards"></div>
-      <div class="card" style="margin-top:12px">
-        <h4>Contactos gestionados por día</h4>
-        <p class="hint">Cada línea es una asesora; la línea punteada roja marca la meta de 70.</p>
-        <div class="legend" id="metaLegend"></div>
-        <div class="chart tall"><canvas id="cMeta"></canvas></div>
-      </div>
       <div class="section-title"><h3>Mapa de cumplimiento diario</h3><span>
         <span class="pill ok">≥ 70 cumple</span> <span class="pill warn">50–69</span> <span class="pill bad">&lt; 50</span> <span class="pill na">– sin actividad</span></span></div>
       <div class="tbl-wrap"><table class="heat" id="tHeat"></table></div>
@@ -354,7 +346,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         <dt>Transferencias LQ → Televentas</dt><dd>Total de movimientos de un contacto de un asesor LQ a un asesor de Televentas (enrutador, manual o transferencia), según la hoja Asignaciones.</dd>
         <dt>No transferidos / % no transferido</dt><dd>Chats recibidos − transferencias; el % se calcula sobre los chats recibidos por cada asesora y por el total del área.</dd>
         <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
-        <dt>Fuente</dt><dd>Archivo <strong>Reporte_Comercial_AGILONE</strong> de la carpeta del reporte en Drive (historial de GHL). El botón <strong>Actualizar</strong> vuelve a leer la versión más reciente.</dd>
+        <dt>Fuente</dt><dd>Google Sheet <strong>Reporte_Comercial_AGILONE</strong> (historial de GHL), leído en vivo cada vez que se abre el tablero o se oprime <strong>Actualizar</strong>.</dd>
       </dl>
     </details>
   </main>
@@ -367,9 +359,10 @@ const META = 70;
 const META_LQ = ['Brillit Piñeros','Paula Farfan','Angela Aparicio','Paula Cubillos'];
 const COLORS = ['#5558b0','#f2a600','#00a88a','#ec4647'];
 const C = {s1:'#5558b0', s2:'#f2a600', s3:'#00a88a', s4:'#ec4647', bad:'#c0392b', grid:'#eef0f5', text:'#4b4d6b', muted:'#80849e'};
-/* El enlace del conector va cifrado con la clave de acceso (AES-GCM, clave derivada con PBKDF2). */
+/* El identificador del Google Sheet va cifrado con la clave de acceso (AES-GCM, clave derivada con PBKDF2). */
 const CHECK_ENC = "hTcLDqqZfE7Q/hEQN8YfLQ==.JOe8zzow/tXRFA7y.zpLeff1IJcWQcbFsFS7lWAYHsweJqQ/61w==";
-const CONECTOR_ENC = "__PENDIENTE__";
+const SHEET_ENC = "iPQPncKVGTAdsh6F2nTStA==.TputSkd4FTO2zeV2.WOmbafdhrW1IjE+tmGFqtf+Urh9OAkan6KFd3PruC1MG7YfXV/M32PPWJlPENKceIgSNh9Lyy8IEqzfy";
+const HOJAS = {detalle:'Detalle asesor-día', asig:'Asignaciones', dia:'Por día'};
 
 /* ===== Utilidades ===== */
 const $ = id => document.getElementById(id);
@@ -392,7 +385,7 @@ function teamPill(t){ return t==='LQ' ? '<span class="pill lq">LQ</span>' : t===
 function metaPill(v){ if(v==null) return '<span class="pill na">–</span>'; return v>=META ? '<span class="pill ok">✓ '+fmt(v)+'</span>' : v>=50 ? '<span class="pill warn">✗ '+fmt(v)+'</span>' : '<span class="pill bad">✗ '+fmt(v)+'</span>'; }
 
 /* ===== Estado ===== */
-let DATA = null, PWD = null, CONECTOR = null;
+let DATA = null, PWD = null, SHEET_ID = null;
 const S = { desde:null, hasta:null, equipo:'', tab:'resumen', dia:null, trAsesora:'' };
 const charts = {};
 function chart(id, cfg){ if(charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); return charts[id]; }
@@ -428,26 +421,35 @@ function fromConnector(o){
   };
 }
 function isoFromCell(v){
-  if(v instanceof Date) return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
-  if(typeof v==='number'){ const d=XLSX.SSF.parse_date_code(v); return d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0'); }
-  return String(v||'').slice(0,10);
+  if(v==null) return '';
+  const m = String(v).match(/^Date\((\d+),(\d+),(\d+)/);
+  if(m) return m[1]+'-'+String(+m[2]+1).padStart(2,'0')+'-'+String(+m[3]).padStart(2,'0');
+  const t = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); if(t) return t[0];
+  return String(v).slice(0,10);
 }
-async function fromWorkbookFile(file){
-  const buf = await file.arrayBuffer();
-  const names = XLSX.read(buf,{type:'array',bookSheets:true}).SheetNames;
-  const find = n => names.find(s=>norm(s)===norm(n)) || names.find(s=>norm(s).startsWith(norm(n)));
-  const want = ['Detalle asesor-día','Asignaciones','Por día'].map(find);
-  if(!want[0] || !want[1]) throw new Error('El archivo no tiene las hojas "Detalle asesor-día" y "Asignaciones".');
-  const wb = XLSX.read(buf,{type:'array',cellDates:true,sheets:want.filter(Boolean)});
-  const rows = n => n ? XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:null,raw:true}).map(r=>{ const o={}; for(const k in r) o[norm(k)]=r[k]; return o; }) : [];
+/* Lee una pestaña del Google Sheet (consulta en vivo, sin publicar) */
+async function gviz(hoja){
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(hoja)}&t=${Date.now()}`;
+  let txt;
+  try{ const r = await fetch(url,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); txt = await r.text(); }
+  catch(e){ throw new Error('No se pudo abrir el Google Sheet. Verifica que esté compartido como “Cualquier persona con el enlace · Lector”.'); }
+  const a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+  if(a<0) throw new Error('El Google Sheet no está compartido con enlace.');
+  const j = JSON.parse(txt.slice(a,b+1));
+  if(j.status==='error') throw new Error(`No se encontró la pestaña “${hoja}”.`);
+  const lab = j.table.cols.map(c=>norm(c.label||c.id));
+  return j.table.rows.map(r=>{ const o={}; (r.c||[]).forEach((c,i)=>{ o[lab[i]] = c ? c.v : null; }); return o; });
+}
+async function fromSheet(){
+  const [d, a, pdRows] = await Promise.all([gviz(HOJAS.detalle), gviz(HOJAS.asig), gviz(HOJAS.dia).catch(()=>[])]);
   const num = v => (v==null||v===''||isNaN(Number(v))) ? null : Number(v);
-  const det = rows(want[0]).filter(r=>r.fecha!=null && r.asesor).map(r=>[isoFromCell(r.fecha), String(r.asesorid), String(r.asesor).trim(), String(r.equipo||'').trim(),
+  const det = d.filter(r=>r.fecha!=null && r.asesor).map(r=>[isoFromCell(r.fecha), String(r.asesorid), String(r.asesor).trim(), String(r.equipo||'').trim(),
     num(r.asignadosrecibidos), num(r.enbandejadia), num(r.chatsgestionados), num(r.atencionpct), num(r.mensajesenviados), num(r.entrantesatendidos), num(r.entrantessinrespuesta), num(r.respuestaprommin), num(r.reasignadosquitados)]);
   const eq = {}; det.forEach(r=>eq[r[1]]=r[3]);
-  const tr = rows(want[1]).filter(r=>eq[String(r.anteriorasesorid)]==='LQ' && eq[String(r.nuevoasesorid)]==='Televentas')
+  const tr = a.filter(r=>eq[String(r.anteriorasesorid)]==='LQ' && eq[String(r.nuevoasesorid)]==='Televentas')
     .map(r=>[isoFromCell(r.fecha), String(r.anteriorasesorid), String(r.nuevoasesorid), String(r.origen||''), String(r.contactid||'')]);
-  const pdia = rows(want[2]).filter(r=>r.fecha!=null).map(r=>[isoFromCell(r.fecha), num(r['leads ingresados']), num(r['chats asignados']), num(r['chats gestionados'])]);
-  return fromConnector({archivo:file.name, modificado:new Date(file.lastModified).toISOString(), generado:new Date().toISOString(), detalle:det, transf:tr, porDia:pdia});
+  const pdia = pdRows.filter(r=>r.fecha!=null).map(r=>[isoFromCell(r.fecha), num(r['leads ingresados']), num(r['chats asignados']), num(r['chats gestionados'])]);
+  return fromConnector({archivo:'Reporte_Comercial_AGILONE', modificado:new Date().toISOString(), detalle:det, transf:tr, porDia:pdia});
 }
 
 /* ===== Cálculos ===== */
@@ -580,9 +582,6 @@ function renderMeta(){
       <div class="row"><span>Brecha diaria vs. meta</span><strong class="num">${p.avg>=META?'+':'−'}${fmt1(Math.abs(p.avg-META))}</strong></div>
       <div class="row"><span>Total contactos</span><strong class="num">${fmt(p.tot)}</strong></div>
       <div class="row"><span>Mejor día</span><strong>${p.best?fmt(p.best.gest)+' · '+dShort(p.best.f):'–'}</strong></div></div>`; }).join('');
-  $('metaLegend').innerHTML = per.map(p=>`<span><i class="line" style="background:${p.color}"></i>${esc(p.n)}</span>`).join('')+'<span><i class="dash"></i>Meta 70</span>';
-  chart('cMeta',{type:'line',data:{labels:ds.map(dShort),datasets:per.map(p=>({label:p.n,data:ds.map(f=>p.byDay[f]??null),borderColor:p.color,backgroundColor:p.color,borderWidth:2,pointRadius:3.5,pointHoverRadius:6,pointBorderColor:'#fff',pointBorderWidth:1.5,tension:.15,spanGaps:false}))},
-    options:{interaction:{mode:'index',intersect:false},scales:{x:axisX(),y:axisY({suggestedMax:META*1.3})},plugins:{metaLine:{value:META}}}});
   $('tHeat').innerHTML = `<thead><tr><th>Asesora</th>${ds.map(f=>`<th>${dDow(f).replace(' ','<br>')}</th>`).join('')}<th>Cumplió</th></tr></thead><tbody>`+
     per.map(p=>`<tr><td><i class="swatch" style="background:${p.color}"></i> ${esc(p.n)}</td>${ds.map(f=>{ const v=p.byDay[f]; if(v==null) return '<td class="h-off" title="Sin actividad">–</td>'; return `<td class="${v>=META?'h-ok':v>=50?'h-mid':'h-low'}" title="${esc(p.n)} · ${dLong(f)}: ${v} contactos">${v}</td>`; }).join('')}<td><strong>${fmt(p.ok)}/${fmt(p.dias)}</strong></td></tr>`).join('')+'</tbody>';
 }
@@ -671,21 +670,15 @@ function setData(d){
   $('fDesde').value=S.desde; $('fHasta').value=S.hasta;
   S.dia = all[all.length-1];
   const mod = d.modificado ? new Date(d.modificado).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
-  setStatus('', `${d.archivo} · actualizado ${mod} · datos al ${dShort(all[all.length-1])}`);
+  setStatus('', `Leído ${mod} · datos al ${dShort(all[all.length-1])}`);
   renderAll();
 }
 async function refresh(){
-  if(!CONECTOR){ notice('El conector con Drive aún no está configurado. Mientras tanto usa <strong>Cargar archivo</strong> con el Excel de Reporte_Comercial_AGILONE.'); return; }
-  $('btnRefresh').disabled=true; loader(true,'Leyendo Reporte_Comercial_AGILONE desde Drive… (puede tardar hasta un minuto)'); setStatus('off','Actualizando…');
-  try{
-    const r = await fetch(CONECTOR,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:PWD}),redirect:'follow'});
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    const o = await r.json();
-    if(!o.ok) throw new Error(o.error==='clave' ? 'La clave no fue aceptada por el conector.' : o.error);
-    notice(''); setData(fromConnector(o));
-  }catch(e){
-    setStatus('err','No se pudo actualizar'); notice('No se pudieron leer los datos de Drive: '+esc(e.message)+'. Puedes intentarlo de nuevo o usar <strong>Cargar archivo</strong>.', true);
-  }finally{ loader(false); $('btnRefresh').disabled=false; }
+  if(!SHEET_ID) return;
+  $('btnRefresh').disabled=true; loader(true,'Leyendo Reporte_Comercial_AGILONE…'); setStatus('off','Actualizando…');
+  try{ const d = await fromSheet(); notice(''); setData(d); }
+  catch(e){ setStatus('err','No se pudo actualizar'); notice(esc(e.message), true); }
+  finally{ loader(false); $('btnRefresh').disabled=false; }
 }
 function b64(s){ return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); }
 async function unlock(pwd, enc){
@@ -699,7 +692,7 @@ async function enter(pwd, silent){
     if((await unlock(pwd, CHECK_ENC))!=='agilex-ok') throw 0;
   }catch(e){ if(!silent){ $('gateErr').textContent='Clave incorrecta. Verifícala e inténtalo de nuevo.'; $('pwd').select(); } try{sessionStorage.removeItem('gc_k');}catch(_){} return; }
   PWD = pwd; try{ sessionStorage.setItem('gc_k',pwd); }catch(e){}
-  try{ if(!CONECTOR_ENC.startsWith('__')) CONECTOR = await unlock(pwd, CONECTOR_ENC); }catch(e){}
+  try{ SHEET_ID = await unlock(pwd, SHEET_ENC); }catch(e){}
   $('gate').hidden = true;
   refresh();
 }
@@ -708,8 +701,6 @@ async function enter(pwd, silent){
 $('gateForm').onsubmit = e=>{ e.preventDefault(); $('gateErr').textContent='Verificando…'; enter($('pwd').value); };
 $('btnOut').onclick = ()=>{ try{sessionStorage.removeItem('gc_k');}catch(e){} location.reload(); };
 $('btnRefresh').onclick = refresh;
-$('file').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; loader(true,'Leyendo '+f.name+'…');
-  try{ const d=await fromWorkbookFile(f); notice(''); setData(d); }catch(err){ notice('No se pudo leer el archivo: '+esc(err.message), true); } finally{ loader(false); e.target.value=''; } };
 $('fDesde').onchange = ()=>{ S.desde=$('fDesde').value; if(S.desde>S.hasta){ S.hasta=S.desde; $('fHasta').value=S.hasta; } renderAll(); };
 $('fHasta').onchange = ()=>{ S.hasta=$('fHasta').value; if(S.hasta<S.desde){ S.desde=S.hasta; $('fDesde').value=S.desde; } renderAll(); };
 $('fEquipo').onchange = ()=>{ S.equipo=$('fEquipo').value; renderAll(); };
