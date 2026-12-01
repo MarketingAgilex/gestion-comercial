@@ -75,7 +75,7 @@ main{padding-bottom:40px}
 .kpi .sub{font-size:12.5px;color:var(--text-2);margin-top:2px}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .pill.ok{background:var(--good-bg);color:var(--good)}.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.warn{background:var(--warn-bg);color:var(--warn)}
-.pill.lq{background:#eceefa;color:var(--navy)}.pill.tv{background:var(--yellow-soft);color:#8a5a00}.pill.na{background:#f0f0f3;color:var(--muted)}
+.pill.rt{background:#e1f5f0;color:#00745f}.pill.lq{background:#eceefa;color:var(--navy)}.pill.tv{background:var(--yellow-soft);color:#8a5a00}.pill.na{background:#f0f0f3;color:var(--muted)}
 
 /* Secciones */
 .section-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 0 10px;flex-wrap:wrap}
@@ -179,7 +179,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
     <div class="brand">
       <img src="assets/logo-agilex.png" alt="Ágilex">
       <div class="sep"></div>
-      <h1>Gestión del equipo comercial<small>LQ · Televentas</small></h1>
+      <h1>Gestión del equipo comercial<small>LQ · Televentas · Retail</small></h1>
     </div>
     <div class="actions">
       <div class="status"><i class="dot off" id="dot"></i><span id="statusTxt">Sin datos</span></div>
@@ -193,13 +193,13 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
   <section class="intro">
     <div class="eyebrow">Tablero comercial</div>
     <h2 id="periodTitle">Gestión de chats por asesor</h2>
-    <p id="periodSub">Chats que ingresan, se gestionan y se transfieren entre LQ y Televentas, y cumplimiento de la meta diaria del equipo LQ.</p>
+    <p id="periodSub">Chats que ingresan, se gestionan y se transfieren desde LQ a los equipos de cierre, y cumplimiento de la meta diaria del equipo LQ.</p>
     <div id="notices"></div>
     <div class="filters">
       <label>Desde<input type="date" id="fDesde"></label>
       <label>Hasta<input type="date" id="fHasta"></label>
       <label>Equipo
-        <select id="fEquipo"><option value="">LQ + Televentas</option><option value="LQ">LQ</option><option value="Televentas">Televentas</option></select>
+        <select id="fEquipo"><option value="">Todos los equipos</option><option value="LQ">LQ</option><option value="Televentas">Televentas</option><option value="Retail">Retail</option></select>
       </label>
       <div class="quick" id="quick">
         <button class="chip" data-q="all">Todo el periodo</button>
@@ -213,7 +213,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
     <button class="tab on" data-tab="resumen">Resumen general</button>
     <button class="tab" data-tab="dia">Por día</button>
     <button class="tab" data-tab="meta">Meta LQ · 70 contactos</button>
-    <button class="tab" data-tab="transf">Transferencias LQ → Televentas</button>
+    <button class="tab" data-tab="transf">Transferencias de LQ</button>
     <button class="tab" data-tab="asesor">Total por asesor</button>
   </nav>
 
@@ -221,7 +221,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
     <!-- RESUMEN -->
     <section class="panel" id="p-resumen">
       <div class="kpis" id="kResumen"></div>
-      <div class="section-title"><h3>LQ frente a Televentas</h3><span>Chats ingresados, gestionados y sin gestionar en el periodo</span></div>
+      <div class="section-title"><h3>Por equipo</h3><span>Chats ingresados, gestionados y sin gestionar en el periodo</span></div>
       <div class="tbl-wrap"><table id="tEquipos"></table></div>
       <div class="section-title"><h3>Evolución diaria</h3><span>Equipos seleccionados · el más reciente primero</span></div>
       <div class="tbl-wrap"><table id="tDiario"></table></div>
@@ -255,9 +255,9 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
     <!-- TRANSFERENCIAS -->
     <section class="panel" id="p-transf" hidden>
       <div class="kpis" id="kTransf"></div>
-      <div class="section-title"><h3>Por asesora LQ y total del área</h3><span>% no transferido = chats recibidos que no se transfirieron a Televentas ÷ chats recibidos</span></div>
+      <div class="section-title"><h3>Por asesora LQ y total del área</h3><span>% no transferido = leads asignados que LQ no transfirió ÷ leads asignados</span></div>
       <div class="tbl-wrap"><table id="tTransf"></table></div>
-      <div class="section-title"><h3>Cómo se transfirieron</h3><span>Origen del movimiento de LQ a Televentas</span></div>
+      <div class="section-title"><h3>A dónde se transfirieron</h3><span>Equipo que recibió los chats de LQ</span></div>
       <div class="tbl-wrap" style="max-width:620px"><table id="tOrigen"></table></div>
       <div class="section-title"><h3>Detalle por fecha</h3>
         <span><label style="font-size:12.5px">Asesora:
@@ -281,9 +281,10 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         <dt>Sin gestionar</dt><dd>Chats ingresados − gestionados de la bandeja.</dd>
         <dt>Contactos gestionados</dt><dd>Personas distintas a las que el asesor les escribió al menos un mensaje humano en el día (sin workflow ni IA). Es el indicador de la meta de 70 del equipo LQ y puede incluir contactos de días anteriores.</dd>
         <dt>Meta LQ</dt><dd>70 contactos gestionados por día para Brillit Piñeros, Paula Farfán, Angela Aparicio y Paula Cubillos. Se evalúa solo en los días en que la asesora habló con al menos un cliente (los domingos y festivos sin gestión no cuentan).</dd>
-        <dt>Chats recibidos (LQ)</dt><dd>Contactos que pasaron a ser del asesor en el día (enrutador, workflow o asignación manual).</dd>
-        <dt>Transferencias LQ → Televentas</dt><dd>Total de movimientos de un contacto de un asesor LQ a un asesor de Televentas (enrutador, manual o transferencia), según la hoja Asignaciones.</dd>
-        <dt>No transferidos / % no transferido</dt><dd>Chats recibidos − transferencias; el % se calcula sobre los chats recibidos por cada asesora y por el total del área.</dd>
+        <dt>Asignados</dt><dd>LQ: leads nuevos que le llegaron (no tenían dueño). Equipos de cierre: chats que LQ les transfirió por primera vez más los leads que les llegaron directo. No incluye reasignaciones.</dd>
+        <dt>Transferidos</dt><dd>Chats que una asesora LQ pasó a otro equipo (Televentas, Retail u otro), por el enrutador o a mano. Cuenta solo la primera vez de cada chat.</dd>
+        <dt>No transferidos / % no transferido</dt><dd>Leads asignados − transferidos; el % se calcula sobre los leads asignados de cada asesora LQ y del total del área.</dd>
+        <dt>Equipo</dt><dd>Si alguien de otro equipo recibe 5 o más leads nuevos del enrutador en un día, ese día sus cifras suman a LQ (apoyo), igual que en el reporte.</dd>
         <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
         <dt>Fuente</dt><dd>Google Sheet <strong>Reporte_Comercial_AGILONE</strong> (historial de GHL), leído en vivo cada vez que se abre el tablero o se oprime <strong>Actualizar</strong>.</dd>
       </dl>
@@ -300,7 +301,7 @@ const COLORS = ['#5558b0','#f2a600','#00a88a','#ec4647'];
 const C = {s1:'#5558b0', s2:'#f2a600', s3:'#00a88a', s4:'#ec4647', bad:'#c0392b', grid:'#eef0f5', text:'#4b4d6b', muted:'#80849e'};
 /* El identificador del Google Sheet va cifrado con la clave de acceso (AES-GCM, clave derivada con PBKDF2). */
 const CHECK_ENC = "hTcLDqqZfE7Q/hEQN8YfLQ==.JOe8zzow/tXRFA7y.zpLeff1IJcWQcbFsFS7lWAYHsweJqQ/61w==";
-const SHEET_ENC = "iPQPncKVGTAdsh6F2nTStA==.TputSkd4FTO2zeV2.WOmbafdhrW1IjE+tmGFqtf+Urh9OAkan6KFd3PruC1MG7YfXV/M32PPWJlPENKceIgSNh9Lyy8IEqzfy";
+const SHEET_ENC = "hyGmQIx7xbEhakemIq8VNQ==.Maxxzcn0W7roZI3K.yFAdD+A7URYITt+AadHbcnl1RBFZUP4MIcotaINZGTEQLqFn5PKzLM9fARksIKTStPxAQj4Arc9gq/f6";
 const HOJAS = {detalle:'Detalle asesor-día', asig:'Asignaciones', dia:'Por día'};
 
 /* ===== Utilidades ===== */
@@ -320,7 +321,7 @@ const dLong = s => { const d=dObj(s); return d.toLocaleDateString('es-CO',{weekd
 const isoAdd = (s,n) => { const d=dObj(s); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const isMetaLQ = name => META_LQ.some(m => norm(m)===norm(name));
 const shortName = n => { const p=String(n).split(' '); return p.length>1 ? p[0]+' '+p[1][0]+'.' : n; };
-function teamPill(t){ return t==='LQ' ? '<span class="pill lq">LQ</span>' : t==='Televentas' ? '<span class="pill tv">Televentas</span>' : '<span class="pill na">'+esc(t||'–')+'</span>'; }
+function teamPill(t){ return t==='LQ' ? '<span class="pill lq">LQ</span>' : t==='Televentas' ? '<span class="pill tv">Televentas</span>' : t==='Retail' ? '<span class="pill rt">Retail</span>' : '<span class="pill na">'+esc(t||'–')+'</span>'; }
 function metaPill(v){ if(v==null) return '<span class="pill na">–</span>'; return v>=META ? '<span class="pill ok">✓ '+fmt(v)+'</span>' : v>=50 ? '<span class="pill warn">✗ '+fmt(v)+'</span>' : '<span class="pill bad">✗ '+fmt(v)+'</span>'; }
 
 /* ===== Estado ===== */
@@ -331,8 +332,7 @@ const S = { desde:null, hasta:null, equipo:'', tab:'resumen', dia:null, trAsesor
 function fromConnector(o){
   return {
     archivo:o.archivo, modificado:o.modificado, generado:o.generado,
-    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], equipo:r[3], rec:r[4]||0, band:r[5]||0, gest:r[6]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0})),
-    transf:(o.transf||[]).map(r=>({f:r[0], ant:r[1], nue:r[2], origen:r[3]||'', cid:r[4]})),
+    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], base:r[3], equipo:r[13]||r[3], rec:r[4]||0, band:r[5]||0, gest:r[6]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0})),
     porDia:(o.porDia||[]).map(r=>({f:r[0], leads:r[1], asig:r[2], gest:r[3]}))
   };
 }
@@ -357,21 +357,22 @@ async function gviz(hoja){
   return j.table.rows.map(r=>{ const o={}; (r.c||[]).forEach((c,i)=>{ o[lab[i]] = c ? c.v : null; }); return o; });
 }
 async function fromSheet(){
-  const [d, a, pdRows] = await Promise.all([gviz(HOJAS.detalle), gviz(HOJAS.asig), gviz(HOJAS.dia).catch(()=>[])]);
+  const [d, pdRows] = await Promise.all([gviz(HOJAS.detalle), gviz(HOJAS.dia).catch(()=>[])]);
   const num = v => (v==null||v===''||isNaN(Number(v))) ? null : Number(v);
   const det = d.filter(r=>r.fecha!=null && r.asesor).map(r=>[isoFromCell(r.fecha), String(r.asesorid), String(r.asesor).trim(), String(r.equipo||'').trim(),
-    num(r.asignadosrecibidos), num(r.enbandejadia), num(r.chatsgestionados), num(r.atencionpct), num(r.mensajesenviados), num(r.entrantesatendidos), num(r.entrantessinrespuesta), num(r.respuestaprommin), num(r.reasignadosquitados)]);
-  const eq = {}; det.forEach(r=>eq[r[1]]=r[3]);
-  const tr = a.filter(r=>eq[String(r.anteriorasesorid)]==='LQ' && eq[String(r.nuevoasesorid)]==='Televentas')
-    .map(r=>[isoFromCell(r.fecha), String(r.anteriorasesorid), String(r.nuevoasesorid), String(r.origen||''), String(r.contactid||'')]);
-  const pdia = pdRows.filter(r=>r.fecha!=null).map(r=>[isoFromCell(r.fecha), num(r['leads ingresados']), num(r['chats asignados']), num(r['chats gestionados'])]);
-  return fromConnector({archivo:'Reporte_Comercial_AGILONE', modificado:new Date().toISOString(), detalle:det, transf:tr, porDia:pdia});
+    num(r.asignadosrecibidos), num(r.enbandejadia), num(r.chatsgestionados), num(r.atencionpct), num(r.mensajesenviados), num(r.entrantesatendidos), num(r.entrantessinrespuesta), num(r.respuestaprommin), num(r.reasignadosquitados),
+    String(r.equipodia||r.equipo||'').trim(), num(r.transfenviados), num(r.transfateleventas), num(r.transfaotroequipo)]);
+  const pick = (r,...k) => { for(const x of k) if(r[x]!=null) return num(r[x]); return null; };
+  const pdia = pdRows.filter(r=>r.fecha!=null).map(r=>[isoFromCell(r.fecha), pick(r,'leads que entraron','leads ingresados'), pick(r,'asignados a lq','chats asignados'), pick(r,'chats gestionados (todas las etapas)','chats gestionados')]);
+  return fromConnector({archivo:'Reporte_Comercial_AGILONE', modificado:new Date().toISOString(), detalle:det, porDia:pdia});
 }
 
 /* ===== Cálculos ===== */
 function attended(r){ return Math.min(r.band, Math.round(r.band*(r.atPct||0)/100)); }
 function inRange(f){ return f>=S.desde && f<=S.hasta; }
-function teamOk(t){ return S.equipo ? t===S.equipo : (t==='LQ'||t==='Televentas'); }
+const TEAMS = ['LQ','Televentas','Retail'];
+function teamOk(t){ return S.equipo ? t===S.equipo : TEAMS.includes(t); }
+function teamsWithData(){ return (S.equipo?[S.equipo]:TEAMS).filter(t=>DATA.detalle.some(r=>r.equipo===t&&inRange(r.f))); }
 function agg(rows){
   const o={rec:0,band:0,at:0,sin:0,gest:0,msj:0,entAt:0,entSR:0,respW:0,respN:0,dias:new Set(),quit:0};
   rows.forEach(r=>{ const a=attended(r); o.rec+=r.rec; o.band+=r.band; o.at+=a; o.sin+=r.band-a; o.gest+=r.gest; o.msj+=r.msj; o.entAt+=r.entAt; o.entSR+=r.entSR; o.quit+=r.quit;
@@ -380,10 +381,11 @@ function agg(rows){
   o.resp = o.respN ? o.respW/o.respN : null; o.nd = o.dias.size; return o;
 }
 function byAsesor(rows){
-  const m=new Map(); rows.forEach(r=>{ if(!m.has(r.id)) m.set(r.id,{id:r.id, asesor:r.asesor, equipo:r.equipo, rows:[]}); m.get(r.id).rows.push(r); });
+  const m=new Map(); rows.forEach(r=>{ if(!m.has(r.id)) m.set(r.id,{id:r.id, asesor:r.asesor, equipo:r.base||r.equipo, rows:[]}); m.get(r.id).rows.push(r); });
   return [...m.values()].map(x=>Object.assign(x, agg(x.rows)));
 }
-function transfCount(filterFn){ return DATA.transf.filter(filterFn).length; }
+const transfRows = fn => DATA.detalle.filter(r=>r.equipo==='LQ' && r.tE>0).map(r=>({f:r.f, ant:r.id, n:r.tE, tv:r.tTV, ot:r.tOt})).filter(fn);
+function transfCount(fn){ return transfRows(fn).reduce((s,t)=>s+t.n,0); }
 function dates(){ return [...new Set(DATA.detalle.map(r=>r.f))].sort(); }
 function rangeDates(){ return dates().filter(inRange); }
 
@@ -394,7 +396,7 @@ function renderAll(){
   if(!DATA) return;
   const ds = rangeDates();
   $('periodTitle').textContent = ds.length ? (ds[0]===ds[ds.length-1] ? dLong(ds[0]) : `Del ${dShort(ds[0])} al ${dShort(ds[ds.length-1])}`) : 'Sin datos en el rango';
-  $('periodSub').textContent = `${ds.length} día${ds.length===1?'':'s'} · ${S.equipo||'LQ + Televentas'} · Archivo: ${DATA.archivo}`;
+  $('periodSub').textContent = `${ds.length} día${ds.length===1?'':'s'} · ${S.equipo||'Todos los equipos'} · Archivo: ${DATA.archivo}`;
   document.querySelectorAll('#quick .chip').forEach(c=>c.classList.remove('on'));
   const all=dates(); if(S.desde===all[0]&&S.hasta===all[all.length-1]) document.querySelector('[data-q="all"]').classList.add('on');
   ({resumen:renderResumen, dia:renderDia, meta:renderMeta, transf:renderTransf, asesor:renderAsesor})[S.tab]();
@@ -416,8 +418,8 @@ function renderResumen(){
     kpi('Gestionados', fmt(a.at), `${fmtP(pct(a.at,a.band))} de lo ingresado`, 'k-teal') +
     kpi('Sin gestionar', fmt(a.sin), `${fmtP(pct(a.sin,a.band))} de lo ingresado`, 'k-yellow') +
     kpi('Contactos gestionados', fmt(a.gest), `Personas con las que se habló · ${fmt(a.msj)} mensajes`, 'k-navy') +
-    kpi('Transferencias LQ → Televentas', fmt(tr), `${fmtP(pct(tr,lqRec))} de ${fmt(lqRec)} chats recibidos por LQ`, 'k-teal') +
-    kpi('No transferidos por LQ', fmt(noTr), `<span class="pill ${pct(noTr,lqRec)>50?'warn':'ok'}">${fmtP(pct(noTr,lqRec))}</span> de lo recibido`, 'k-yellow') +
+    kpi('Transferencias de LQ', fmt(tr), `${fmtP(pct(tr,lqRec))} de ${fmt(lqRec)} leads asignados a LQ`, 'k-teal') +
+    kpi('No transferidos por LQ', fmt(noTr), `<span class="pill ${pct(noTr,lqRec)>50?'warn':'ok'}">${fmtP(pct(noTr,lqRec))}</span> de lo asignado`, 'k-yellow') +
     kpi('Meta LQ cumplida', `${fmt(cumple)} / ${fmt(metaRows.length)}`, `Días-asesora con ≥ ${META} contactos (${fmtP(pct(cumple,metaRows.length))})`, cumple/Math.max(metaRows.length,1)>=.8?'k-teal':'k-red') +
     kpi('Chats sin asignar', fmt(sinAsig), 'En bandeja sin dueño (no entran a ningún equipo)', 'k-red');
 
@@ -425,11 +427,11 @@ function renderResumen(){
   const per = ds.slice().reverse().map(f=>{ const a=agg(rows.filter(r=>r.f===f)); const lr=DATA.detalle.filter(r=>r.f===f&&r.equipo==='LQ').reduce((s,r)=>s+r.rec,0);
     const t=transfCount(x=>x.f===f); const m=DATA.detalle.filter(r=>r.f===f&&isMetaLQ(r.asesor)&&(r.gest>0||r.msj>0));
     return {f,a,lr,t,mOk:m.filter(r=>r.gest>=META).length,mN:m.length}; });
-  const teams = (S.equipo?[S.equipo]:['LQ','Televentas']).map(t=>({t, a:agg(DATA.detalle.filter(r=>inRange(r.f)&&r.equipo===t))}));
+  const teams = teamsWithData().map(t=>({t, a:agg(DATA.detalle.filter(r=>inRange(r.f)&&r.equipo===t))}));
   const eRow = (lbl,a,cls='') => `<tr class="${cls}"><td>${lbl}</td><td class="num">${fmt(a.band)}</td><td class="num">${fmt(a.at)}</td><td class="num">${fmt(a.sin)}</td><td class="num">${fmtP(pct(a.at,a.band))}</td><td class="num">${fmtP(pct(a.sin,a.band))}</td><td class="num">${fmt(a.gest)}</td><td class="num">${fmt(a.msj)}</td></tr>`;
   $('tEquipos').innerHTML = `<thead><tr><th class="l" data-nosort>Equipo</th><th data-nosort>Chats ingresados</th><th data-nosort>Gestionados</th><th data-nosort>Sin gestionar</th><th data-nosort>% gestionado</th><th data-nosort>% sin gestionar</th><th data-nosort>Contactos gestionados</th><th data-nosort>Mensajes enviados</th></tr></thead><tbody>`+
     teams.map(x=>eRow(teamPill(x.t),x.a)).join('')+(teams.length>1?eRow('Total',a,'total'):'')+'</tbody>';
-  $('tDiario').innerHTML = `<thead><tr><th class="l" data-nosort>Fecha</th><th data-nosort>Chats ingresados</th><th data-nosort>Gestionados</th><th data-nosort>Sin gestionar</th><th data-nosort>% gestionado</th><th data-nosort>Contactos gestionados</th><th data-nosort>Transf. LQ → Televentas</th><th data-nosort>% no transferido (LQ)</th><th class="l" data-nosort>Meta LQ cumplida</th></tr></thead><tbody>`+
+  $('tDiario').innerHTML = `<thead><tr><th class="l" data-nosort>Fecha</th><th data-nosort>Chats ingresados</th><th data-nosort>Gestionados</th><th data-nosort>Sin gestionar</th><th data-nosort>% gestionado</th><th data-nosort>Contactos gestionados</th><th data-nosort>Transferidos por LQ</th><th data-nosort>% no transferido (LQ)</th><th class="l" data-nosort>Meta LQ cumplida</th></tr></thead><tbody>`+
     per.map(d=>`<tr><td style="text-transform:capitalize">${dObj(d.f).toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'})}</td><td class="num">${fmt(d.a.band)}</td><td class="num">${fmt(d.a.at)}</td><td class="num">${fmt(d.a.sin)}</td><td class="num">${fmtP(pct(d.a.at,d.a.band))}</td><td class="num">${fmt(d.a.gest)}</td><td class="num">${fmt(d.t)}</td><td class="num">${fmtP(pct(Math.max(d.lr-d.t,0),d.lr))}</td><td class="l">${d.mN?`<span class="pill ${d.mOk===d.mN?'ok':d.mOk>0?'warn':'bad'}">${d.mOk} de ${d.mN}</span>`:'<span class="pill na">Sin actividad</span>'}</td></tr>`).join('')+'</tbody>';
 }
 
@@ -448,12 +450,12 @@ function renderDia(){
     kpi('Chats ingresados', fmt(a.band), p?`${fmt(p.leads)} leads nuevos ese día`:'', 'k-navy') +
     kpi('Gestionados', fmt(a.at), `${fmtP(pct(a.at,a.band))} de lo ingresado`, 'k-teal') +
     kpi('Sin gestionar', fmt(a.sin), `${fmtP(pct(a.sin,a.band))} de lo ingresado`, 'k-yellow') +
-    kpi('Transferencias LQ → Televentas', fmt(tr), `No transferido: ${fmt(noTr)} (${fmtP(pct(noTr,lqRec))})`, 'k-teal') +
+    kpi('Transferencias de LQ', fmt(tr), `No transferido: ${fmt(noTr)} (${fmtP(pct(noTr,lqRec))})`, 'k-teal') +
     kpi('Meta LQ del día', `${metaR.filter(r=>r.gest>=META).length} / ${metaR.length}`, `asesoras con ≥ ${META} contactos`, 'k-red');
   const list = byAsesor(rows).filter(x=>x.band>0||x.gest>0||x.rec>0).map(x=>{ x.tr = x.equipo==='LQ' ? transfCount(t=>t.f===S.dia&&t.ant===x.id) : null; return x; })
     .sort((a,b)=>(a.equipo>b.equipo?1:a.equipo<b.equipo?-1:0)||b.band-a.band);
   $('dTblNote').textContent = list.length+' asesores con actividad';
-  $('tDia').innerHTML = `<thead><tr><th class="l">Asesor</th><th class="l">Equipo</th><th>Ingresados</th><th>Gestionados</th><th>Sin gestionar</th><th>% gestionado</th><th>Contactos gestionados</th><th class="l">Meta 70 (LQ)</th><th>Recibidos</th><th>Transf. a Televentas</th><th>% no transf.</th></tr></thead><tbody>`+
+  $('tDia').innerHTML = `<thead><tr><th class="l">Asesor</th><th class="l">Equipo</th><th>Ingresados</th><th>Gestionados</th><th>Sin gestionar</th><th>% gestionado</th><th>Contactos gestionados</th><th class="l">Meta 70 (LQ)</th><th>Asignados</th><th>Transferidos</th><th>% no transf.</th></tr></thead><tbody>`+
     list.map(x=>`<tr><td>${esc(x.asesor)}</td><td class="l">${teamPill(x.equipo)}</td><td class="num">${fmt(x.band)}</td><td class="num">${fmt(x.at)}</td><td class="num">${fmt(x.sin)}</td><td class="num">${fmtP(pct(x.at,x.band))}</td><td class="num"><strong>${fmt(x.gest)}</strong></td><td class="l">${isMetaLQ(x.asesor)?metaPill(x.gest):'<span class="pill na">No aplica</span>'}</td><td class="num">${fmt(x.rec)}</td><td class="num">${x.tr==null?'–':fmt(x.tr)}</td><td class="num">${x.tr==null?'–':fmtP(pct(Math.max(x.rec-x.tr,0),x.rec))}</td></tr>`).join('')+
     `<tr class="total"><td>Total</td><td></td><td class="num">${fmt(a.band)}</td><td class="num">${fmt(a.at)}</td><td class="num">${fmt(a.sin)}</td><td class="num">${fmtP(pct(a.at,a.band))}</td><td class="num">${fmt(a.gest)}</td><td></td><td class="num">${fmt(a.rec)}</td><td class="num">${fmt(tr)}</td><td class="num">${fmtP(pct(noTr,lqRec))}</td></tr></tbody>`;
 }
@@ -490,14 +492,14 @@ function lqTransfRows(filterDate){
 function renderTransf(){
   const rows = lqTransfRows(inRange).sort((a,b)=>(isMetaLQ(b.asesor)-isMetaLQ(a.asesor))||b.rec-a.rec);
   const tot = rows.reduce((o,x)=>({rec:o.rec+x.rec,tr:o.tr+x.tr,no:o.no+x.no,gest:o.gest+x.gest}),{rec:0,tr:0,no:0,gest:0});
-  const contactos = new Set(DATA.transf.filter(t=>inRange(t.f)).map(t=>t.cid)).size;
+  const trR = transfRows(t=>inRange(t.f)); const aTV = trR.reduce((s,t)=>s+t.tv,0), aOt = trR.reduce((s,t)=>s+t.ot,0);
   $('kTransf').innerHTML =
-    kpi('Chats recibidos por LQ', fmt(tot.rec), `${rows.length} asesores LQ con actividad`, 'k-navy') +
-    kpi('Transferencias a Televentas', fmt(tot.tr), `${fmt(contactos)} contactos distintos`, 'k-teal') +
+    kpi('Leads asignados a LQ', fmt(tot.rec), `${rows.length} asesores LQ con actividad`, 'k-navy') +
+    kpi('Transferidos', fmt(tot.tr), `A Televentas: ${fmt(aTV)} · a otro equipo: ${fmt(aOt)}`, 'k-teal') +
     kpi('No transferidos', fmt(tot.no), 'Se quedaron en LQ o se cerraron', 'k-yellow') +
     kpi('% no transferido · área', fmtP(pct(tot.no,tot.rec)), `Transferido: ${fmtP(pct(tot.tr,tot.rec))}`, 'k-red');
   const line = x=>`<td class="num">${fmt(x.rec)}</td><td class="num">${fmt(x.tr)}</td><td class="num">${fmt(x.no)}</td><td class="num">${fmtP(pct(x.no,x.rec))}</td><td class="num">${fmtP(pct(x.tr,x.rec))}</td><td class="num">${fmt(x.gest)}</td>`;
-  $('tTransf').innerHTML = `<thead><tr><th class="l" data-nosort>Asesora LQ</th><th data-nosort>Chats recibidos</th><th data-nosort>Transferidos a Televentas</th><th data-nosort>No transferidos</th><th data-nosort>% no transferido</th><th data-nosort>% transferido</th><th data-nosort>Contactos gestionados</th></tr></thead><tbody>`+
+  $('tTransf').innerHTML = `<thead><tr><th class="l" data-nosort>Asesora LQ</th><th data-nosort>Leads asignados</th><th data-nosort>Transferidos</th><th data-nosort>No transferidos</th><th data-nosort>% no transferido</th><th data-nosort>% transferido</th><th data-nosort>Contactos gestionados</th></tr></thead><tbody>`+
     rows.map(x=>`<tr><td>${esc(x.asesor)} ${isMetaLQ(x.asesor)?'':'<span class="pill na">sin meta</span>'}</td>${line(x)}</tr>`).join('')+
     `<tr class="total"><td>Total área LQ</td>${line(tot)}</tr></tbody>`;
   // Selector de asesora
@@ -508,11 +510,11 @@ function renderTransf(){
   const daily = ds.map(f=>{ const rs=DATA.detalle.filter(r=>r.f===f&&r.equipo==='LQ'&&(!S.trAsesora||r.id===S.trAsesora)); const rec=rs.reduce((s,r)=>s+r.rec,0);
     const tr=transfCount(t=>t.f===f&&(!S.trAsesora||t.ant===S.trAsesora)); return {f,rec,tr,no:Math.max(rec-tr,0)}; });
   const nm = S.trAsesora ? rows.find(x=>x.id===S.trAsesora)?.asesor : 'Total del área LQ';
-  const oc={}; DATA.transf.filter(t=>inRange(t.f)&&(!S.trAsesora||t.ant===S.trAsesora)).forEach(t=>{ const k=t.origen==='enrutador'?'Enrutador':t.origen==='manual'?'Manual (asesora)':t.origen==='transferencia'?'Transferencia':'Otro'; oc[k]=(oc[k]||0)+1; });
-  const ok = Object.keys(oc).sort((a,b)=>oc[b]-oc[a]); const tt=ok.reduce((s,k)=>s+oc[k],0);
-  $('tOrigen').innerHTML = `<thead><tr><th class="l" data-nosort>Origen</th><th data-nosort>Transferencias</th><th data-nosort>% del total</th></tr></thead><tbody>`+
-    ok.map(k=>`<tr><td>${k}</td><td class="num">${fmt(oc[k])}</td><td class="num">${fmtP(pct(oc[k],tt))}</td></tr>`).join('')+`<tr class="total"><td>Total</td><td class="num">${fmt(tt)}</td><td class="num">${tt?'100,0 %':'–'}</td></tr></tbody>`;
-  $('tTrDia').innerHTML = `<thead><tr><th class="l" data-nosort>Fecha</th><th data-nosort>Chats recibidos</th><th data-nosort>Transferidos</th><th data-nosort>No transferidos</th><th data-nosort>% no transferido</th><th data-nosort>% transferido</th></tr></thead><tbody>`+
+  const tR = transfRows(t=>inRange(t.f)&&(!S.trAsesora||t.ant===S.trAsesora));
+  const dst = [['A Televentas', tR.reduce((s,t)=>s+t.tv,0)], ['A otro equipo (Retail u otro)', tR.reduce((s,t)=>s+t.ot,0)]]; const tt = tR.reduce((s,t)=>s+t.n,0);
+  $('tOrigen').innerHTML = `<thead><tr><th class="l" data-nosort>Destino</th><th data-nosort>Transferencias</th><th data-nosort>% del total</th></tr></thead><tbody>`+
+    dst.map(([k,v])=>`<tr><td>${k}</td><td class="num">${fmt(v)}</td><td class="num">${fmtP(pct(v,tt))}</td></tr>`).join('')+`<tr class="total"><td>Total</td><td class="num">${fmt(tt)}</td><td class="num">${tt?'100,0 %':'–'}</td></tr></tbody>`;
+  $('tTrDia').innerHTML = `<thead><tr><th class="l" data-nosort>Fecha</th><th data-nosort>Leads asignados</th><th data-nosort>Transferidos</th><th data-nosort>No transferidos</th><th data-nosort>% no transferido</th><th data-nosort>% transferido</th></tr></thead><tbody>`+
     daily.slice().reverse().map(d=>`<tr><td style="text-transform:capitalize">${dObj(d.f).toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'})}</td><td class="num">${fmt(d.rec)}</td><td class="num">${fmt(d.tr)}${d.tr>d.rec?' <span class="pill na" title="Incluye chats recibidos en días anteriores">*</span>':''}</td><td class="num">${fmt(d.no)}</td><td class="num">${fmtP(pct(d.no,d.rec))}</td><td class="num">${fmtP(d.rec?Math.min(pct(d.tr,d.rec),100):null)}</td></tr>`).join('')+
     (()=>{const t=daily.reduce((o,d)=>({rec:o.rec+d.rec,tr:o.tr+d.tr}),{rec:0,tr:0}); t.no=Math.max(t.rec-t.tr,0); return `<tr class="total"><td>Total</td><td class="num">${fmt(t.rec)}</td><td class="num">${fmt(t.tr)}</td><td class="num">${fmt(t.no)}</td><td class="num">${fmtP(pct(t.no,t.rec))}</td><td class="num">${fmtP(pct(t.tr,t.rec))}</td></tr>`;})()+'</tbody>';
 }
@@ -525,12 +527,12 @@ function renderAsesor(){
   const k=sortAses.k, d=sortAses.dir;
   list.sort((a,b)=>{ const va=a[k], vb=b[k]; if(typeof va==='string') return d*String(va).localeCompare(String(vb),'es'); return d*((va??-1)-(vb??-1)); });
   lastAses = list;
-  const cols = [['asesor','Asesor','l'],['equipo','Equipo','l'],['nd','Días activos'],['rec','Chats recibidos'],['band','Ingresados'],['at','Gestionados'],['sin','Sin gestionar'],['pAt','% gestionado'],['gest','Contactos gestionados'],['avg','Promedio diario'],['tr','Transf. a Televentas'],['msj','Mensajes enviados'],['entSR','Entrantes sin respuesta'],['resp','Resp. prom. (min)']];
+  const cols = [['asesor','Asesor','l'],['equipo','Equipo','l'],['nd','Días activos'],['rec','Asignados'],['band','Ingresados'],['at','Gestionados'],['sin','Sin gestionar'],['pAt','% gestionado'],['gest','Contactos gestionados'],['avg','Promedio diario'],['tr','Transferidos (LQ)'],['msj','Mensajes enviados'],['entSR','Entrantes sin respuesta'],['resp','Resp. prom. (min)']];
   const tot = agg(rows); const trT = transfCount(t=>inRange(t.f));
   const teamTot = t => { const a=agg(rows.filter(r=>r.equipo===t)); return a; };
   const cell = (x,c) => { const v=x[c]; switch(c){ case 'asesor': return `<td>${esc(v)}</td>`; case 'equipo': return `<td class="l">${teamPill(v)}</td>`; case 'pAt': return `<td class="num">${fmtP(v)}</td>`; case 'avg': return `<td class="num">${isMetaLQ(x.asesor)?metaPill(Math.round(v)):fmt1(v)}</td>`; case 'resp': return `<td class="num">${fmt1(v)}</td>`; case 'tr': return `<td class="num">${v==null?'–':fmt(v)}</td>`; default: return `<td class="num">${fmt(v)}</td>`; } };
   const sumRow = (label,a,tr) => `<tr class="${label.startsWith('Total ')?'sub':'total'}"><td>${label}</td><td></td><td></td><td class="num">${fmt(a.rec)}</td><td class="num">${fmt(a.band)}</td><td class="num">${fmt(a.at)}</td><td class="num">${fmt(a.sin)}</td><td class="num">${fmtP(pct(a.at,a.band))}</td><td class="num">${fmt(a.gest)}</td><td></td><td class="num">${tr==null?'–':fmt(tr)}</td><td class="num">${fmt(a.msj)}</td><td class="num">${fmt(a.entSR)}</td><td class="num">${fmt1(a.resp)}</td></tr>`;
-  const teamsShown = S.equipo?[S.equipo]:['LQ','Televentas'];
+  const teamsShown = teamsWithData();
   $('tAses').innerHTML = `<thead><tr>${cols.map(([c,l,cl])=>`<th class="${cl||''}" data-k="${c}">${l}${sortAses.k===c?(sortAses.dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+
     list.map(x=>`<tr>${cols.map(([c])=>cell(x,c)).join('')}</tr>`).join('')+
     (teamsShown.length>1? teamsShown.map(t=>sumRow('Total '+t, teamTot(t), t==='LQ'?trT:null)).join(''):'')+
@@ -538,7 +540,7 @@ function renderAsesor(){
   $('tAses').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{ const k=th.dataset.k; sortAses = {k, dir: sortAses.k===k ? -sortAses.dir : (k==='asesor'||k==='equipo'?1:-1)}; renderAsesor(); });
 }
 function downloadCsv(){
-  const h=['Asesor','Equipo','Días activos','Chats recibidos','Ingresados','Gestionados','Sin gestionar','% gestionado','Contactos gestionados','Promedio diario','Transferidos a Televentas','% no transferido','Mensajes enviados','Entrantes sin respuesta','Respuesta prom. (min)'];
+  const h=['Asesor','Equipo','Días activos','Chats recibidos','Ingresados','Gestionados','Sin gestionar','% gestionado','Contactos gestionados','Promedio diario','Transferidos (LQ)','% no transferido','Mensajes enviados','Entrantes sin respuesta','Respuesta prom. (min)'];
   const r=lastAses.map(x=>[x.asesor,x.equipo,x.nd,x.rec,x.band,x.at,x.sin,x.pAt==null?'':x.pAt.toFixed(1),x.gest,x.avg.toFixed(1),x.tr??'',x.tr==null?'':(pct(Math.max(x.rec-x.tr,0),x.rec)??0).toFixed(1),x.msj,x.entSR,x.resp==null?'':x.resp.toFixed(1)]);
   const csv='﻿'+[h,...r].map(l=>l.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=`gestion_asesores_${S.desde}_a_${S.hasta}.csv`; a.click();
