@@ -332,7 +332,7 @@ const S = { desde:null, hasta:null, equipo:'', tab:'resumen', dia:null, trAsesor
 function fromConnector(o){
   return {
     archivo:o.archivo, modificado:o.modificado, generado:o.generado,
-    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], base:r[3], equipo:r[13]||r[3], rec:r[4]||0, band:r[5]||0, gest:r[6]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0})),
+    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], base:r[3], equipo:String(r[13]||r[3]||'').split(' (')[0].trim(), apoyo:/\(apoyo/i.test(String(r[13]||'')), rec:r[4]||0, band:r[5]||0, gest:r[6]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0})),
     porDia:(o.porDia||[]).map(r=>({f:r[0], leads:r[1], asig:r[2], gest:r[3]}))
   };
 }
@@ -381,7 +381,7 @@ function agg(rows){
   o.resp = o.respN ? o.respW/o.respN : null; o.nd = o.dias.size; return o;
 }
 function byAsesor(rows){
-  const m=new Map(); rows.forEach(r=>{ if(!m.has(r.id)) m.set(r.id,{id:r.id, asesor:r.asesor, equipo:r.base||r.equipo, rows:[]}); m.get(r.id).rows.push(r); });
+  const m=new Map(); rows.forEach(r=>{ if(!m.has(r.id)) m.set(r.id,{id:r.id, asesor:r.asesor, equipo:r.base||r.equipo, rows:[]}); if(r.apoyo) m.get(r.id).apoyo=(m.get(r.id).apoyo||0)+1; m.get(r.id).rows.push(r); });
   return [...m.values()].map(x=>Object.assign(x, agg(x.rows)));
 }
 const transfRows = fn => DATA.detalle.filter(r=>r.equipo==='LQ' && r.tE>0).map(r=>({f:r.f, ant:r.id, n:r.tE, tv:r.tTV, ot:r.tOt})).filter(fn);
@@ -456,7 +456,7 @@ function renderDia(){
     .sort((a,b)=>(a.equipo>b.equipo?1:a.equipo<b.equipo?-1:0)||b.band-a.band);
   $('dTblNote').textContent = list.length+' asesores con actividad';
   $('tDia').innerHTML = `<thead><tr><th class="l">Asesor</th><th class="l">Equipo</th><th>Ingresados</th><th>Gestionados</th><th>Sin gestionar</th><th>% gestionado</th><th>Contactos gestionados</th><th class="l">Meta 70 (LQ)</th><th>Asignados</th><th>Transferidos</th><th>% no transf.</th></tr></thead><tbody>`+
-    list.map(x=>`<tr><td>${esc(x.asesor)}</td><td class="l">${teamPill(x.equipo)}</td><td class="num">${fmt(x.band)}</td><td class="num">${fmt(x.at)}</td><td class="num">${fmt(x.sin)}</td><td class="num">${fmtP(pct(x.at,x.band))}</td><td class="num"><strong>${fmt(x.gest)}</strong></td><td class="l">${isMetaLQ(x.asesor)?metaPill(x.gest):'<span class="pill na">No aplica</span>'}</td><td class="num">${fmt(x.rec)}</td><td class="num">${x.tr==null?'–':fmt(x.tr)}</td><td class="num">${x.tr==null?'–':fmtP(pct(Math.max(x.rec-x.tr,0),x.rec))}</td></tr>`).join('')+
+    list.map(x=>`<tr><td>${esc(x.asesor)}</td><td class="l">${teamPill(x.equipo)}${x.apoyo?' <span class="pill lq" title="Ese día recibió 5 o más leads nuevos del enrutador: sus cifras suman a LQ">apoyo LQ</span>':''}</td><td class="num">${fmt(x.band)}</td><td class="num">${fmt(x.at)}</td><td class="num">${fmt(x.sin)}</td><td class="num">${fmtP(pct(x.at,x.band))}</td><td class="num"><strong>${fmt(x.gest)}</strong></td><td class="l">${isMetaLQ(x.asesor)?metaPill(x.gest):'<span class="pill na">No aplica</span>'}</td><td class="num">${fmt(x.rec)}</td><td class="num">${x.tr==null?'–':fmt(x.tr)}</td><td class="num">${x.tr==null?'–':fmtP(pct(Math.max(x.rec-x.tr,0),x.rec))}</td></tr>`).join('')+
     `<tr class="total"><td>Total</td><td></td><td class="num">${fmt(a.band)}</td><td class="num">${fmt(a.at)}</td><td class="num">${fmt(a.sin)}</td><td class="num">${fmtP(pct(a.at,a.band))}</td><td class="num">${fmt(a.gest)}</td><td></td><td class="num">${fmt(a.rec)}</td><td class="num">${fmt(tr)}</td><td class="num">${fmtP(pct(noTr,lqRec))}</td></tr></tbody>`;
 }
 
@@ -530,7 +530,7 @@ function renderAsesor(){
   const cols = [['asesor','Asesor','l'],['equipo','Equipo','l'],['nd','Días activos'],['rec','Asignados'],['band','Ingresados'],['at','Gestionados'],['sin','Sin gestionar'],['pAt','% gestionado'],['gest','Contactos gestionados'],['avg','Promedio diario'],['tr','Transferidos (LQ)'],['msj','Mensajes enviados'],['entSR','Entrantes sin respuesta'],['resp','Resp. prom. (min)']];
   const tot = agg(rows); const trT = transfCount(t=>inRange(t.f));
   const teamTot = t => { const a=agg(rows.filter(r=>r.equipo===t)); return a; };
-  const cell = (x,c) => { const v=x[c]; switch(c){ case 'asesor': return `<td>${esc(v)}</td>`; case 'equipo': return `<td class="l">${teamPill(v)}</td>`; case 'pAt': return `<td class="num">${fmtP(v)}</td>`; case 'avg': return `<td class="num">${isMetaLQ(x.asesor)?metaPill(Math.round(v)):fmt1(v)}</td>`; case 'resp': return `<td class="num">${fmt1(v)}</td>`; case 'tr': return `<td class="num">${v==null?'–':fmt(v)}</td>`; default: return `<td class="num">${fmt(v)}</td>`; } };
+  const cell = (x,c) => { const v=x[c]; switch(c){ case 'asesor': return `<td>${esc(v)}</td>`; case 'equipo': return `<td class="l">${teamPill(v)}${x.apoyo?` <span class="pill lq" title="Días en que apoyó a LQ (5 o más leads nuevos del enrutador); esas cifras suman a LQ">${x.apoyo} d apoyo LQ</span>`:''}</td>`; case 'pAt': return `<td class="num">${fmtP(v)}</td>`; case 'avg': return `<td class="num">${isMetaLQ(x.asesor)?metaPill(Math.round(v)):fmt1(v)}</td>`; case 'resp': return `<td class="num">${fmt1(v)}</td>`; case 'tr': return `<td class="num">${v==null?'–':fmt(v)}</td>`; default: return `<td class="num">${fmt(v)}</td>`; } };
   const sumRow = (label,a,tr) => `<tr class="${label.startsWith('Total ')?'sub':'total'}"><td>${label}</td><td></td><td></td><td class="num">${fmt(a.rec)}</td><td class="num">${fmt(a.band)}</td><td class="num">${fmt(a.at)}</td><td class="num">${fmt(a.sin)}</td><td class="num">${fmtP(pct(a.at,a.band))}</td><td class="num">${fmt(a.gest)}</td><td></td><td class="num">${tr==null?'–':fmt(tr)}</td><td class="num">${fmt(a.msj)}</td><td class="num">${fmt(a.entSR)}</td><td class="num">${fmt1(a.resp)}</td></tr>`;
   const teamsShown = teamsWithData();
   $('tAses').innerHTML = `<thead><tr>${cols.map(([c,l,cl])=>`<th class="${cl||''}" data-k="${c}">${l}${sortAses.k===c?(sortAses.dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+
