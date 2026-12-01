@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Gestión Equipo Comercial · Ágilex</title>
+<link rel="icon" href="assets/logo-agilex.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  color-scheme: light;
+  --navy:#393a70; --navy-dd:#1b1c3d; --yellow:#fcb614; --yellow-soft:#fff4d6;
+  --bg:#f5f6fa; --surface:#fff; --surface-2:#f8f9fc; --border:#e4e5ef;
+  --text:#1c1d3a; --text-2:#4b4d6b; --muted:#80849e; --grid:#eef0f5;
+  --good:#138a46; --good-bg:#e4f5ea; --bad:#c0392b; --bad-bg:#fdecea; --warn:#9a6700; --warn-bg:#fff3d1;
+  /* Serie de datos (paleta validada para daltonismo) */
+  --s1:#5558b0; --s2:#f2a600; --s3:#00a88a; --s4:#ec4647;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,select,input{font:inherit}
+
+/* Encabezado claro */
+header.top{background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:16px}
+.brand img{height:40px;display:block}
+.brand .sep{width:1px;height:34px;background:var(--border)}
+.brand h1{font-family:Montserrat,sans-serif;font-size:17px;margin:0;color:var(--navy);font-weight:800;letter-spacing:-.01em;line-height:1.2}
+.brand small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);padding:6px 12px;border-radius:999px;max-width:420px}
+.status span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;background:#22a05a;box-shadow:0 0 0 3px #22a05a26;flex:none}
+.dot.off{background:#e0a100;box-shadow:0 0 0 3px #e0a10026}
+.dot.err{background:var(--bad);box-shadow:0 0 0 3px #c0392b26}
+.btn{background:var(--yellow);color:var(--navy-dd);border:0;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{filter:brightness(.97)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--border)}
+.btn.ghost:hover{border-color:var(--navy)}
+.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
+
+/* Intro + filtros */
+.intro{padding:22px 0 6px}
+.eyebrow{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--yellow);font-weight:800}
+.intro h2{font-family:Montserrat,sans-serif;font-size:clamp(22px,3.2vw,30px);margin:4px 0 4px;color:var(--navy-dd);font-weight:800;letter-spacing:-.02em}
+.intro p{margin:0;color:var(--text-2);max-width:780px}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin:16px 0 0}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.filters input,.filters select{background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:7px 10px;outline:none;min-width:150px}
+.filters input:focus,.filters select:focus{border-color:var(--navy)}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
+.chip.on,.chip:hover{border-color:var(--navy);color:var(--navy);background:#eef0fb}
+
+/* Pestañas */
+.tabs{display:flex;gap:4px;margin:18px 0 4px;border-bottom:1px solid var(--border);overflow-x:auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;font-family:Montserrat,sans-serif;font-size:13.5px}
+.tab.on{color:var(--navy);border-bottom-color:var(--yellow)}
+.tab:hover{color:var(--navy)}
+main{padding-bottom:40px}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--border)}
+.kpi.k-navy:before{background:var(--navy)}.kpi.k-yellow:before{background:var(--yellow)}.kpi.k-teal:before{background:var(--s3)}.kpi.k-red:before{background:var(--s4)}
+.kpi .label{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.kpi .value{font-family:Montserrat,sans-serif;font-size:27px;font-weight:800;color:var(--navy-dd);line-height:1.15;letter-spacing:-.02em;margin-top:4px}
+.kpi .sub{font-size:12.5px;color:var(--text-2);margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--good-bg);color:var(--good)}.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.lq{background:#eceefa;color:var(--navy)}.pill.tv{background:var(--yellow-soft);color:#8a5a00}.pill.na{background:#f0f0f3;color:var(--muted)}
+
+/* Secciones */
+.section-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:26px 0 10px;flex-wrap:wrap}
+.section-title h3{font-family:Montserrat,sans-serif;font-size:17px;margin:0;color:var(--navy-dd);font-weight:800}
+.section-title span{font-size:13px;color:var(--muted)}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:1fr 1fr}.g-2-1{grid-template-columns:2fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;min-width:0}
+.card h4{font-family:Montserrat,sans-serif;font-size:14px;margin:0 0 2px;color:var(--navy);font-weight:700}
+.card .hint{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.chart{position:relative;height:280px}
+.chart.tall{height:340px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--text-2);margin:0 0 8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.line{height:3px;border-radius:2px;vertical-align:3px}
+.legend i.dash{height:0;border-top:2px dashed var(--bad);border-radius:0;vertical-align:3px;background:none!important}
+
+/* Tablas */
+.tbl-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.l,th.l{text-align:left}
+thead th{position:sticky;top:0;background:var(--surface-2);color:var(--text-2);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:700;cursor:pointer;user-select:none}
+thead th[data-nosort]{cursor:default}
+tbody tr:hover{background:#fafbfe}
+tr.total td{font-weight:800;background:#f3f4fa;color:var(--navy-dd);border-top:2px solid var(--border)}
+tr.sub td{font-weight:700;background:#fbfbfd}
+.num{font-variant-numeric:tabular-nums}
+.bar-cell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.minibar{width:70px;height:6px;border-radius:4px;background:var(--grid);overflow:hidden}
+.minibar b{display:block;height:100%;background:var(--s1);border-radius:4px}
+
+/* Mapa de calor meta */
+.heat td{text-align:center;padding:6px 4px;min-width:42px;font-weight:700;font-size:12.5px}
+.heat th{text-align:center;padding:6px 4px;font-size:10.5px;line-height:1.2;cursor:default}
+.heat td:first-child,.heat th:first-child{text-align:left;padding-left:10px;min-width:150px;position:sticky;left:0;background:#fff;z-index:1}
+.h-ok{background:#d8f0e1;color:#0d6b35}.h-mid{background:#fff0c7;color:#7a5200}.h-low{background:#fbe0dd;color:#a3271a}.h-off{color:#c3c5d3;font-weight:500}
+
+/* Tarjetas de meta */
+.meta-card .name{font-family:Montserrat,sans-serif;font-weight:800;color:var(--navy-dd);font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.meta-card .big{font-family:Montserrat,sans-serif;font-size:30px;font-weight:800;color:var(--navy);line-height:1.1;margin-top:8px}
+.meta-card .big small{font-size:13px;color:var(--muted);font-weight:600}
+.progress{height:8px;background:var(--grid);border-radius:6px;margin:10px 0 6px;overflow:hidden;position:relative}
+.progress b{display:block;height:100%;border-radius:6px}
+.meta-card .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-2);margin-top:3px}
+.meta-card .row strong{color:var(--text)}
+.swatch{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* Selector de día */
+.daynav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.daynav input{background:#fff;border:1px solid var(--border);border-radius:9px;padding:7px 10px}
+.daynav .dlabel{font-family:Montserrat,sans-serif;font-weight:800;color:var(--navy-dd);font-size:16px;text-transform:capitalize}
+
+/* Notas */
+.notice{background:var(--yellow-soft);border:1px solid #f6d77f;color:#6b4b00;border-radius:12px;padding:10px 14px;margin-top:14px;font-size:13.5px}
+.notice.err{background:var(--bad-bg);border-color:#f2b8b1;color:#8c2216}
+details.how{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin-top:26px}
+details.how summary{cursor:pointer;font-family:Montserrat,sans-serif;font-weight:800;color:var(--navy)}
+details.how dl{display:grid;grid-template-columns:minmax(180px,260px) 1fr;gap:8px 16px;margin:12px 0 4px;font-size:13px}
+details.how dt{font-weight:700;color:var(--navy-dd)}
+details.how dd{margin:0;color:var(--text-2)}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
+
+/* Acceso */
+#gate{position:fixed;inset:0;background:linear-gradient(180deg,#fff 0%,var(--bg) 100%);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+#gate form{background:#fff;border:1px solid var(--border);border-radius:18px;padding:28px;width:min(400px,100%);box-shadow:0 18px 50px #1b1c3d14;display:flex;flex-direction:column;gap:12px}
+#gate img{height:40px;align-self:flex-start}
+#gate h1{font-family:Montserrat,sans-serif;font-size:19px;margin:6px 0 0;color:var(--navy-dd)}
+#gate p{margin:0;color:var(--text-2);font-size:13.5px}
+#gate input{border:1px solid var(--border);border-radius:10px;padding:10px 12px;outline:none;background:var(--surface-2)}
+#gate input:focus{border-color:var(--navy)}
+#gate .err{color:var(--bad);font-size:13px;min-height:18px}
+#loader{position:fixed;inset:0;background:#ffffffcc;display:flex;align-items:center;justify-content:center;z-index:40;flex-direction:column;gap:12px;color:var(--navy);font-weight:700}
+#loader.hide{display:none}
+.spin{width:38px;height:38px;border:4px solid #e4e5ef;border-top-color:var(--yellow);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{color:var(--muted);text-align:center;padding:30px 0}
+
+@media (max-width:980px){.kpis,.g4{grid-template-columns:repeat(2,1fr)}.g2,.g-2-1{grid-template-columns:1fr}}
+@media (max-width:560px){.kpis,.g4{grid-template-columns:1fr}.brand .sep,.brand h1{display:none}}
+@media print{header.top{position:static}.actions,.filters,.tabs,#gate{display:none!important}.panel{display:block!important}}
+</style>
+</head>
+<body>
+
+<!-- Acceso con clave -->
+<div id="gate">
+  <form id="gateForm" autocomplete="off">
+    <img src="assets/logo-agilex.png" alt="Ágilex">
+    <h1>Gestión del equipo comercial</h1>
+    <p>Ingresa la clave de acceso para ver el tablero.</p>
+    <input id="pwd" type="password" placeholder="Clave de acceso" required autofocus>
+    <div class="err" id="gateErr"></div>
+    <button class="btn" type="submit" style="justify-content:center">Entrar</button>
+  </form>
+</div>
+
+<div id="loader" class="hide"><div class="spin"></div><div id="loaderMsg">Cargando datos…</div></div>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <img src="assets/logo-agilex.png" alt="Ágilex">
+      <div class="sep"></div>
+      <h1>Gestión del equipo comercial<small>LQ · Televentas</small></h1>
+    </div>
+    <div class="actions">
+      <div class="status"><i class="dot off" id="dot"></i><span id="statusTxt">Sin datos</span></div>
+      <button class="btn" id="btnRefresh" title="Vuelve a leer el archivo Reporte_Comercial_AGILONE de Drive">⟳ Actualizar</button>
+      <label class="btn ghost" title="Cargar el archivo de Excel manualmente">⇪ Cargar archivo<input type="file" id="file" accept=".xlsx,.xls" hidden></label>
+      <button class="btn ghost" id="btnOut">Salir</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="intro">
+    <div class="eyebrow">Tablero comercial</div>
+    <h2 id="periodTitle">Gestión de chats por asesor</h2>
+    <p id="periodSub">Chats que ingresan, se gestionan y se transfieren entre LQ y Televentas, y cumplimiento de la meta diaria del equipo LQ.</p>
+    <div id="notices"></div>
+    <div class="filters">
+      <label>Desde<input type="date" id="fDesde"></label>
+      <label>Hasta<input type="date" id="fHasta"></label>
+      <label>Equipo
+        <select id="fEquipo"><option value="">LQ + Televentas</option><option value="LQ">LQ</option><option value="Televentas">Televentas</option></select>
+      </label>
+      <div class="quick" id="quick">
+        <button class="chip" data-q="all">Todo el periodo</button>
+        <button class="chip" data-q="7">Últimos 7 días</button>
+        <button class="chip" data-q="last">Último día</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-tab="resumen">Resumen general</button>
+    <button class="tab" data-tab="dia">Por día</button>
+    <button class="tab" data-tab="meta">Meta LQ · 70 contactos</button>
+    <button class="tab" data-tab="transf">Transferencias LQ → Televentas</button>
+    <button class="tab" data-tab="asesor">Total por asesor</button>
+  </nav>
+
+  <main>
+    <!-- RESUMEN -->
+    <section class="panel" id="p-resumen">
+      <div class="kpis" id="kResumen"></div>
+      <div class="section-title"><h3>Chats ingresados, gestionados y sin gestionar</h3><span>Por día · equipos seleccionados</span></div>
+      <div class="grid g-2-1">
+        <div class="card">
+          <h4>Evolución diaria</h4>
+          <p class="hint">Barras: chats gestionados y sin gestionar de la bandeja del día.</p>
+          <div class="legend"><span><i style="background:var(--s1)"></i>Gestionados</span><span><i style="background:var(--s2)"></i>Sin gestionar</span></div>
+          <div class="chart tall"><canvas id="cDaily"></canvas></div>
+        </div>
+        <div class="card">
+          <h4>LQ frente a Televentas</h4>
+          <p class="hint">Chats ingresados en la bandeja y cómo se resolvieron.</p>
+          <div class="legend"><span><i style="background:var(--s1)"></i>Gestionados</span><span><i style="background:var(--s2)"></i>Sin gestionar</span></div>
+          <div class="chart tall"><canvas id="cTeams"></canvas></div>
+        </div>
+      </div>
+      <div class="section-title"><h3>Transferencias y meta en el periodo</h3><span>Equipo LQ</span></div>
+      <div class="grid g2">
+        <div class="card">
+          <h4>Chats recibidos por LQ: transferidos vs. no transferidos</h4>
+          <p class="hint">Por asesora LQ.</p>
+          <div class="legend"><span><i style="background:var(--s3)"></i>Transferidos a Televentas</span><span><i style="background:var(--s2)"></i>No transferidos</span></div>
+          <div class="chart"><canvas id="cResTransf"></canvas></div>
+        </div>
+        <div class="card">
+          <h4>Promedio diario de contactos gestionados · meta 70</h4>
+          <p class="hint">Asesoras con meta, en los días con actividad.</p>
+          <div class="legend"><span><i style="background:var(--s1)"></i>Promedio diario</span><span><i class="dash"></i>Meta 70</span></div>
+          <div class="chart"><canvas id="cResMeta"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- POR DÍA -->
+    <section class="panel" id="p-dia" hidden>
+      <div class="section-title" style="margin-top:18px">
+        <div class="daynav">
+          <button class="btn ghost sm" id="dPrev" title="Día anterior">‹</button>
+          <input type="date" id="dSel">
+          <button class="btn ghost sm" id="dNext" title="Día siguiente">›</button>
+          <span class="dlabel" id="dLabel"></span>
+        </div>
+        <span>El día seleccionado ignora el rango Desde/Hasta</span>
+      </div>
+      <div class="kpis" id="kDia"></div>
+      <div class="section-title"><h3>Gestión por asesor en el día</h3><span id="dTblNote"></span></div>
+      <div class="tbl-wrap"><table id="tDia"></table></div>
+      <div class="grid g2" style="margin-top:12px">
+        <div class="card">
+          <h4>Chats del día por asesor</h4>
+          <p class="hint">Gestionados y sin gestionar de la bandeja.</p>
+          <div class="legend"><span><i style="background:var(--s1)"></i>Gestionados</span><span><i style="background:var(--s2)"></i>Sin gestionar</span></div>
+          <div class="chart tall"><canvas id="cDiaAses"></canvas></div>
+        </div>
+        <div class="card">
+          <h4>Meta LQ del día</h4>
+          <p class="hint">Contactos gestionados (personas con las que habló) vs. meta de 70.</p>
+          <div class="legend"><span><i style="background:var(--s1)"></i>Contactos gestionados</span><span><i class="dash"></i>Meta 70</span></div>
+          <div class="chart tall"><canvas id="cDiaMeta"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- META -->
+    <section class="panel" id="p-meta" hidden>
+      <div class="section-title" style="margin-top:18px"><h3>Cumplimiento de la meta diaria · 70 contactos</h3><span>Brillit Piñeros · Paula Farfán · Angela Aparicio · Paula Cubillos</span></div>
+      <div class="grid g4" id="metaCards"></div>
+      <div class="card" style="margin-top:12px">
+        <h4>Contactos gestionados por día</h4>
+        <p class="hint">Cada línea es una asesora; la línea punteada roja marca la meta de 70.</p>
+        <div class="legend" id="metaLegend"></div>
+        <div class="chart tall"><canvas id="cMeta"></canvas></div>
+      </div>
+      <div class="section-title"><h3>Mapa de cumplimiento diario</h3><span>
+        <span class="pill ok">≥ 70 cumple</span> <span class="pill warn">50–69</span> <span class="pill bad">&lt; 50</span> <span class="pill na">– sin actividad</span></span></div>
+      <div class="tbl-wrap"><table class="heat" id="tHeat"></table></div>
+    </section>
+
+    <!-- TRANSFERENCIAS -->
+    <section class="panel" id="p-transf" hidden>
+      <div class="kpis" id="kTransf"></div>
+      <div class="section-title"><h3>Por asesora LQ y total del área</h3><span>% no transferido = chats recibidos que no se transfirieron a Televentas ÷ chats recibidos</span></div>
+      <div class="tbl-wrap"><table id="tTransf"></table></div>
+      <div class="grid g-2-1" style="margin-top:12px">
+        <div class="card">
+          <h4>Transferencias diarias a Televentas</h4>
+          <p class="hint" id="trDailyHint">Total del área LQ.</p>
+          <div class="legend"><span><i style="background:var(--s3)"></i>Transferidos</span><span><i style="background:var(--s2)"></i>No transferidos</span></div>
+          <div class="chart tall"><canvas id="cTrDaily"></canvas></div>
+        </div>
+        <div class="card">
+          <h4>Cómo se transfirieron</h4>
+          <p class="hint">Origen del movimiento de LQ a Televentas.</p>
+          <div class="legend" id="origLegend"></div>
+          <div class="chart tall"><canvas id="cOrigen"></canvas></div>
+        </div>
+      </div>
+      <div class="section-title"><h3>Detalle por fecha</h3>
+        <span><label style="font-size:12.5px">Asesora:
+          <select id="trAsesora" style="border:1px solid var(--border);border-radius:8px;padding:4px 8px;background:#fff"></select></label></span></div>
+      <div class="tbl-wrap"><table id="tTrDia"></table></div>
+      <p class="hint" style="font-size:12px;color:var(--muted);margin:8px 2px 0">* Ese día se transfirieron chats que habían ingresado en días anteriores (p. ej. festivos o fines de semana); el % transferido se limita a 100 %. Los totales del periodo sí son exactos.</p>
+    </section>
+
+    <!-- POR ASESOR -->
+    <section class="panel" id="p-asesor" hidden>
+      <div class="section-title" style="margin-top:18px"><h3>Total general por asesor</h3>
+        <span><button class="btn ghost sm" id="btnCsv">⇩ Descargar CSV</button></span></div>
+      <div class="tbl-wrap"><table id="tAses"></table></div>
+      <div class="card" style="margin-top:12px">
+        <h4>Chats ingresados en bandeja por asesor</h4>
+        <p class="hint">Gestionados y sin gestionar en el periodo.</p>
+        <div class="legend"><span><i style="background:var(--s1)"></i>Gestionados</span><span><i style="background:var(--s2)"></i>Sin gestionar</span></div>
+        <div class="chart" id="cAsesBox" style="height:420px"><canvas id="cAses"></canvas></div>
+      </div>
+    </section>
+
+    <details class="how">
+      <summary>¿Cómo se calcula cada indicador?</summary>
+      <dl>
+        <dt>Chats ingresados</dt><dd>Contactos que estuvieron en la bandeja del asesor durante el día (columna <em>enBandejaDia</em> del reporte).</dd>
+        <dt>Gestionados (de la bandeja)</dt><dd>Chats de su bandeja a los que el asesor respondió ese día: chats ingresados × % de bandeja atendida.</dd>
+        <dt>Sin gestionar</dt><dd>Chats ingresados − gestionados de la bandeja.</dd>
+        <dt>Contactos gestionados</dt><dd>Personas distintas a las que el asesor les escribió al menos un mensaje humano en el día (sin workflow ni IA). Es el indicador de la meta de 70 del equipo LQ y puede incluir contactos de días anteriores.</dd>
+        <dt>Meta LQ</dt><dd>70 contactos gestionados por día para Brillit Piñeros, Paula Farfán, Angela Aparicio y Paula Cubillos. Se evalúa solo en los días en que la asesora habló con al menos un cliente (los domingos y festivos sin gestión no cuentan).</dd>
+        <dt>Chats recibidos (LQ)</dt><dd>Contactos que pasaron a ser del asesor en el día (enrutador, workflow o asignación manual).</dd>
+        <dt>Transferencias LQ → Televentas</dt><dd>Total de movimientos de un contacto de un asesor LQ a un asesor de Televentas (enrutador, manual o transferencia), según la hoja Asignaciones.</dd>
+        <dt>No transferidos / % no transferido</dt><dd>Chats recibidos − transferencias; el % se calcula sobre los chats recibidos por cada asesora y por el total del área.</dd>
+        <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
+        <dt>Fuente</dt><dd>Archivo <strong>Reporte_Comercial_AGILONE</strong> de la carpeta del reporte en Drive (historial de GHL). El botón <strong>Actualizar</strong> vuelve a leer la versión más reciente.</dd>
+      </dl>
+    </details>
+  </main>
+  <footer>Ágilex Express · Tablero de gestión comercial</footer>
+</div>
+
+<script>
+/* ===== Configuración ===== */
+const META = 70;
+const META_LQ = ['Brillit Piñeros','Paula Farfan','Angela Aparicio','Paula Cubillos'];
+const COLORS = ['#5558b0','#f2a600','#00a88a','#ec4647'];
+const C = {s1:'#5558b0', s2:'#f2a600', s3:'#00a88a', s4:'#ec4647', bad:'#c0392b', grid:'#eef0f5', text:'#4b4d6b', muted:'#80849e'};
+/* El enlace del conector va cifrado con la clave de acceso (AES-GCM, clave derivada con PBKDF2). */
+const CHECK_ENC = "hTcLDqqZfE7Q/hEQN8YfLQ==.JOe8zzow/tXRFA7y.zpLeff1IJcWQcbFsFS7lWAYHsweJqQ/61w==";
+const CONECTOR_ENC = "__PENDIENTE__";
+
+/* ===== Utilidades ===== */
+const $ = id => document.getElementById(id);
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n==null||isNaN(n)) ? '–' : Math.round(n).toLocaleString('es-CO');
+const fmt1 = n => (n==null||isNaN(n)) ? '–' : (Math.round(n*10)/10).toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1});
+const pct = (a,b) => b ? a/b*100 : null;
+const fmtP = v => v==null ? '–' : fmt1(v)+' %';
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const DIAS = ['dom','lun','mar','mié','jue','vie','sáb'];
+const dObj = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const dShort = s => { const d=dObj(s); return d.getDate()+' '+MESES[d.getMonth()]; };
+const dDow = s => { const d=dObj(s); return DIAS[d.getDay()]+' '+d.getDate(); };
+const dLong = s => { const d=dObj(s); return d.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); };
+const isoAdd = (s,n) => { const d=dObj(s); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const isMetaLQ = name => META_LQ.some(m => norm(m)===norm(name));
+const shortName = n => { const p=String(n).split(' '); return p.length>1 ? p[0]+' '+p[1][0]+'.' : n; };
+function teamPill(t){ return t==='LQ' ? '<span class="pill lq">LQ</span>' : t==='Televentas' ? '<span class="pill tv">Televentas</span>' : '<span class="pill na">'+esc(t||'–')+'</span>'; }
+function metaPill(v){ if(v==null) return '<span class="pill na">–</span>'; return v>=META ? '<span class="pill ok">✓ '+fmt(v)+'</span>' : v>=50 ? '<span class="pill warn">✗ '+fmt(v)+'</span>' : '<span class="pill bad">✗ '+fmt(v)+'</span>'; }
+
+/* ===== Estado ===== */
+let DATA = null, PWD = null, CONECTOR = null;
+const S = { desde:null, hasta:null, equipo:'', tab:'resumen', dia:null, trAsesora:'' };
+const charts = {};
+function chart(id, cfg){ if(charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); return charts[id]; }
+
+Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+Chart.defaults.font.size = 12;
+Chart.defaults.color = C.text;
+Chart.defaults.plugins.legend.display = false;
+Chart.defaults.plugins.tooltip.backgroundColor = '#1b1c3d';
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 8;
+Chart.defaults.plugins.tooltip.callbacks.label = ctx => ' '+ctx.dataset.label+': '+fmt(ctx.parsed.y ?? ctx.parsed);
+Chart.defaults.maintainAspectRatio = false;
+const axisY = (extra={}) => Object.assign({beginAtZero:true, grid:{color:C.grid}, border:{display:false}, ticks:{color:C.muted, callback:v=>fmt(v)}}, extra);
+const axisX = (extra={}) => Object.assign({grid:{display:false}, border:{color:'#d8dae6'}, ticks:{color:C.muted, maxRotation:0, autoSkip:true}}, extra);
+const barDs = (label, data, color, extra={}) => Object.assign({label, data, backgroundColor:color, borderRadius:4, borderSkipped:'start', borderColor:'#fff', borderWidth:{top:2,left:0,right:0,bottom:0}, maxBarThickness:46}, extra);
+/* Línea de meta (plugin propio, sin dependencias) */
+const metaLine = { id:'metaLine', afterDatasetsDraw(ch, a, o){
+  if(!o || o.value==null) return; const y = ch.scales[o.axis||'y']; if(!y) return; const {ctx, chartArea:ar} = ch;
+  if(o.horizontal){ const x=ch.scales.x.getPixelForValue(o.value); ctx.save(); ctx.strokeStyle=C.bad; ctx.lineWidth=2; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(x,ar.top); ctx.lineTo(x,ar.bottom); ctx.stroke(); ctx.restore(); return; }
+  const py = y.getPixelForValue(o.value); ctx.save(); ctx.strokeStyle=C.bad; ctx.lineWidth=2; ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(ar.left,py); ctx.lineTo(ar.right,py); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle=C.bad; ctx.font='700 11px Inter, sans-serif'; ctx.textAlign='right'; ctx.fillText('Meta '+o.value, ar.right-4, py-6); ctx.restore(); } };
+Chart.register(metaLine);
+
+/* ===== Normalización de datos ===== */
+function fromConnector(o){
+  return {
+    archivo:o.archivo, modificado:o.modificado, generado:o.generado,
+    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], equipo:r[3], rec:r[4]||0, band:r[5]||0, gest:r[6]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0})),
+    transf:(o.transf||[]).map(r=>({f:r[0], ant:r[1], nue:r[2], origen:r[3]||'', cid:r[4]})),
+    porDia:(o.porDia||[]).map(r=>({f:r[0], leads:r[1], asig:r[2], gest:r[3]}))
+  };
+}
+function isoFromCell(v){
+  if(v instanceof Date) return v.getFullYear()+'-'+String(v.getMonth()+1).padStart(2,'0')+'-'+String(v.getDate()).padStart(2,'0');
+  if(typeof v==='number'){ const d=XLSX.SSF.parse_date_code(v); return d.y+'-'+String(d.m).padStart(2,'0')+'-'+String(d.d).padStart(2,'0'); }
+  return String(v||'').slice(0,10);
+}
+async function fromWorkbookFile(file){
+  const buf = await file.arrayBuffer();
+  const names = XLSX.read(buf,{type:'array',bookSheets:true}).SheetNames;
+  const find = n => names.find(s=>norm(s)===norm(n)) || names.find(s=>norm(s).startsWith(norm(n)));
+  const want = ['Detalle asesor-día','Asignaciones','Por día'].map(find);
+  if(!want[0] || !want[1]) throw new Error('El archivo no tiene las hojas "Detalle asesor-día" y "Asignaciones".');
+  const wb = XLSX.read(buf,{type:'array',cellDates:true,sheets:want.filter(Boolean)});
+  const rows = n => n ? XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:null,raw:true}).map(r=>{ const o={}; for(const k in r) o[norm(k)]=r[k]; return o; }) : [];
+  const num = v => (v==null||v===''||isNaN(Number(v))) ? null : Number(v);
+  const det = rows(want[0]).filter(r=>r.fecha!=null && r.asesor).map(r=>[isoFromCell(r.fecha), String(r.asesorid), String(r.asesor).trim(), String(r.equipo||'').trim(),
+    num(r.asignadosrecibidos), num(r.enbandejadia), num(r.chatsgestionados), num(r.atencionpct), num(r.mensajesenviados), num(r.entrantesatendidos), num(r.entrantessinrespuesta), num(r.respuestaprommin), num(r.reasignadosquitados)]);
+  const eq = {}; det.forEach(r=>eq[r[1]]=r[3]);
+  const tr = rows(want[1]).filter(r=>eq[String(r.anteriorasesorid)]==='LQ' && eq[String(r.nuevoasesorid)]==='Televentas')
+    .map(r=>[isoFromCell(r.fecha), String(r.anteriorasesorid), String(r.nuevoasesorid), String(r.origen||''), String(r.contactid||'')]);
+  const pdia = rows(want[2]).filter(r=>r.fecha!=null).map(r=>[isoFromCell(r.fecha), num(r['leads ingresados']), num(r['chats asignados']), num(r['chats gestionados'])]);
+  return fromConnector({archivo:file.name, modificado:new Date(file.lastModified).toISOString(), generado:new Date().toISOString(), detalle:det, transf:tr, porDia:pdia});
+}
+
+/* ===== Cálculos ===== */
+function attended(r){ return Math.min(r.band, Math.round(r.band*(r.atPct||0)/100)); }
+function inRange(f){ return f>=S.desde && f<=S.hasta; }
+function teamOk(t){ return S.equipo ? t===S.equipo : (t==='LQ'||t==='Televentas'); }
+function agg(rows){
+  const o={rec:0,band:0,at:0,sin:0,gest:0,msj:0,entAt:0,entSR:0,respW:0,respN:0,dias:new Set(),quit:0};
+  rows.forEach(r=>{ const a=attended(r); o.rec+=r.rec; o.band+=r.band; o.at+=a; o.sin+=r.band-a; o.gest+=r.gest; o.msj+=r.msj; o.entAt+=r.entAt; o.entSR+=r.entSR; o.quit+=r.quit;
+    if(r.resp!=null && r.entAt>0){ o.respW+=r.resp*r.entAt; o.respN+=r.entAt; }
+    if(r.gest>0||r.msj>0) o.dias.add(r.f); });
+  o.resp = o.respN ? o.respW/o.respN : null; o.nd = o.dias.size; return o;
+}
+function byAsesor(rows){
+  const m=new Map(); rows.forEach(r=>{ if(!m.has(r.id)) m.set(r.id,{id:r.id, asesor:r.asesor, equipo:r.equipo, rows:[]}); m.get(r.id).rows.push(r); });
+  return [...m.values()].map(x=>Object.assign(x, agg(x.rows)));
+}
+function transfCount(filterFn){ return DATA.transf.filter(filterFn).length; }
+function dates(){ return [...new Set(DATA.detalle.map(r=>r.f))].sort(); }
+function rangeDates(){ return dates().filter(inRange); }
+
+/* ===== Render ===== */
+function kpi(label, value, sub, cls=''){ return `<div class="kpi ${cls}"><div class="label">${label}</div><div class="value num">${value}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`; }
+
+function renderAll(){
+  if(!DATA) return;
+  const ds = rangeDates();
+  $('periodTitle').textContent = ds.length ? (ds[0]===ds[ds.length-1] ? dLong(ds[0]) : `Del ${dShort(ds[0])} al ${dShort(ds[ds.length-1])}`) : 'Sin datos en el rango';
+  $('periodSub').textContent = `${ds.length} día${ds.length===1?'':'s'} · ${S.equipo||'LQ + Televentas'} · Archivo: ${DATA.archivo}`;
+  document.querySelectorAll('#quick .chip').forEach(c=>c.classList.remove('on'));
+  const all=dates(); if(S.desde===all[0]&&S.hasta===all[all.length-1]) document.querySelector('[data-q="all"]').classList.add('on');
+  ({resumen:renderResumen, dia:renderDia, meta:renderMeta, transf:renderTransf, asesor:renderAsesor})[S.tab]();
+}
+
+function renderResumen(){
+  const rows = DATA.detalle.filter(r=>inRange(r.f)&&teamOk(r.equipo));
+  const a = agg(rows);
+  const lqRows = DATA.detalle.filter(r=>inRange(r.f)&&r.equipo==='LQ');
+  const lqRec = lqRows.reduce((s,r)=>s+r.rec,0);
+  const tr = transfCount(t=>inRange(t.f));
+  const noTr = Math.max(lqRec-tr,0);
+  const sinAsig = DATA.detalle.filter(r=>inRange(r.f)&&r.equipo==='Sin equipo'&&norm(r.asesor)==='sin asignar').reduce((s,r)=>s+r.band,0);
+  const leads = DATA.porDia.filter(p=>inRange(p.f)).reduce((s,p)=>s+(p.leads||0),0);
+  const metaRows = lqRows.filter(r=>isMetaLQ(r.asesor) && (r.gest>0||r.msj>0));
+  const cumple = metaRows.filter(r=>r.gest>=META).length;
+  $('kResumen').innerHTML =
+    kpi('Chats ingresados', fmt(a.band), `${fmt(leads)} leads nuevos en el periodo`, 'k-navy') +
+    kpi('Gestionados', fmt(a.at), `${fmtP(pct(a.at,a.band))} de lo ingresado`, 'k-teal') +
+    kpi('Sin gestionar', fmt(a.sin), `${fmtP(pct(a.sin,a.band))} de lo ingresado`, 'k-yellow') +
+    kpi('Contactos gestionados', fmt(a.gest), `Personas con las que se habló · ${fmt(a.msj)} mensajes`, 'k-navy') +
+    kpi('Transferencias LQ → Televentas', fmt(tr), `${fmtP(pct(tr,lqRec))} de ${fmt(lqRec)} chats recibidos por LQ`, 'k-teal') +
+    kpi('No transferidos por LQ', fmt(noTr), `<span class="pill ${pct(noTr,lqRec)>50?'warn':'ok'}">${fmtP(pct(noTr,lqRec))}</span> de lo recibido`, 'k-yellow') +
+    kpi('Meta LQ cumplida', `${fmt(cumple)} / ${fmt(metaRows.length)}`, `Días-asesora con ≥ ${META} contactos (${fmtP(pct(cumple,metaRows.length))})`, cumple/Math.max(metaRows.length,1)>=.8?'k-teal':'k-red') +
+    kpi('Chats sin asignar', fmt(sinAsig), 'En bandeja sin dueño (no entran a ningún equipo)', 'k-red');
+
+  const ds = rangeDates();
+  const per = ds.map(f=>agg(rows.filter(r=>r.f===f)));
+  chart('cDaily',{type:'bar',data:{labels:ds.map(dShort),datasets:[
+      barDs('Gestionados',per.map(p=>p.at),C.s1,{stack:'s'}), barDs('Sin gestionar',per.map(p=>p.sin),C.s2,{stack:'s'})]},
+    options:{scales:{x:axisX({stacked:true}),y:axisY({stacked:true})},interaction:{mode:'index',intersect:false},
+      plugins:{tooltip:{callbacks:{footer:items=>'Ingresados: '+fmt(items.reduce((s,i)=>s+i.parsed.y,0))}}}}});
+
+  const teams = (S.equipo?[S.equipo]:['LQ','Televentas']).map(t=>({t, a:agg(DATA.detalle.filter(r=>inRange(r.f)&&r.equipo===t))}));
+  chart('cTeams',{type:'bar',data:{labels:teams.map(x=>x.t),datasets:[
+      barDs('Gestionados',teams.map(x=>x.a.at),C.s1,{stack:'s'}), barDs('Sin gestionar',teams.map(x=>x.a.sin),C.s2,{stack:'s'})]},
+    options:{scales:{x:axisX({stacked:true}),y:axisY({stacked:true})},interaction:{mode:'index',intersect:false},
+      plugins:{tooltip:{callbacks:{footer:items=>{const t=items.reduce((s,i)=>s+i.parsed.y,0); return 'Ingresados: '+fmt(t)+' · Gestionado: '+fmtP(pct(items[0].parsed.y,t));}}}}}});
+
+  const lqA = byAsesor(lqRows).filter(x=>x.rec>0).map(x=>{ x.tr=transfCount(t=>inRange(t.f)&&t.ant===x.id); x.no=Math.max(x.rec-x.tr,0); return x; }).sort((a,b)=>b.rec-a.rec);
+  chart('cResTransf',{type:'bar',data:{labels:lqA.map(x=>shortName(x.asesor)),datasets:[
+      barDs('Transferidos',lqA.map(x=>x.tr),C.s3,{stack:'s'}), barDs('No transferidos',lqA.map(x=>x.no),C.s2,{stack:'s'})]},
+    options:{scales:{x:axisX({stacked:true}),y:axisY({stacked:true})},interaction:{mode:'index',intersect:false},
+      plugins:{tooltip:{callbacks:{footer:items=>{const t=items.reduce((s,i)=>s+i.parsed.y,0); return 'Recibidos: '+fmt(t)+' · No transferido: '+fmtP(pct(items[1]?.parsed.y||0,t));}}}}}});
+
+  const mA = META_LQ.map(n=>{ const rs=metaRows.filter(r=>norm(r.asesor)===norm(n)); const g=rs.reduce((s,r)=>s+r.gest,0); return {n, avg: rs.length? g/rs.length : 0}; });
+  chart('cResMeta',{type:'bar',data:{labels:mA.map(x=>shortName(x.n)),datasets:[barDs('Promedio diario',mA.map(x=>Math.round(x.avg*10)/10),C.s1)]},
+    options:{scales:{x:axisX(),y:axisY({suggestedMax:META*1.15})},plugins:{metaLine:{value:META},tooltip:{callbacks:{label:c=>' Promedio diario: '+fmt1(c.parsed.y)}}}}});
+}
+
+function renderDia(){
+  const all = dates(); if(!S.dia || !all.includes(S.dia)) S.dia = all[all.length-1];
+  $('dSel').value=S.dia; $('dSel').min=all[0]; $('dSel').max=all[all.length-1];
+  $('dLabel').textContent = dLong(S.dia);
+  $('dPrev').disabled = all.indexOf(S.dia)<=0; $('dNext').disabled = all.indexOf(S.dia)>=all.length-1;
+  const rows = DATA.detalle.filter(r=>r.f===S.dia && teamOk(r.equipo));
+  const a = agg(rows);
+  const lqRec = DATA.detalle.filter(r=>r.f===S.dia&&r.equipo==='LQ').reduce((s,r)=>s+r.rec,0);
+  const tr = transfCount(t=>t.f===S.dia); const noTr=Math.max(lqRec-tr,0);
+  const p = DATA.porDia.find(x=>x.f===S.dia);
+  const metaR = DATA.detalle.filter(r=>r.f===S.dia&&isMetaLQ(r.asesor)&&(r.gest>0||r.msj>0));
+  $('kDia').innerHTML =
+    kpi('Chats ingresados', fmt(a.band), p?`${fmt(p.leads)} leads nuevos ese día`:'', 'k-navy') +
+    kpi('Gestionados', fmt(a.at), `${fmtP(pct(a.at,a.band))} de lo ingresado`, 'k-teal') +
+    kpi('Sin gestionar', fmt(a.sin), `${fmtP(pct(a.sin,a.band))} de lo ingresado`, 'k-yellow') +
+    kpi('Transferencias LQ → Televentas', fmt(tr), `No transferido: ${fmt(noTr)} (${fmtP(pct(noTr,lqRec))})`, 'k-teal') +
+    kpi('Meta LQ del día', `${metaR.filter(r=>r.gest>=META).length} / ${metaR.length}`, `asesoras con ≥ ${META} contactos`, 'k-red');
+  const list = byAsesor(rows).filter(x=>x.band>0||x.gest>0||x.rec>0).map(x=>{ x.tr = x.equipo==='LQ' ? transfCount(t=>t.f===S.dia&&t.ant===x.id) : null; return x; })
+    .sort((a,b)=>(a.equipo>b.equipo?1:a.equipo<b.equipo?-1:0)||b.band-a.band);
+  $('dTblNote').textContent = list.length+' asesores con actividad';
+  $('tDia').innerHTML = `<thead><tr><th class="l">Asesor</th><th class="l">Equipo</th><th>Ingresados</th><th>Gestionados</th><th>Sin gestionar</th><th>% gestionado</th><th>Contactos gestionados</th><th class="l">Meta 70 (LQ)</th><th>Recibidos</th><th>Transf. a Televentas</th><th>% no transf.</th></tr></thead><tbody>`+
+    list.map(x=>`<tr><td>${esc(x.asesor)}</td><td class="l">${teamPill(x.equipo)}</td><td class="num">${fmt(x.band)}</td><td class="num">${fmt(x.at)}</td><td class="num">${fmt(x.sin)}</td><td class="num">${fmtP(pct(x.at,x.band))}</td><td class="num"><strong>${fmt(x.gest)}</strong></td><td class="l">${isMetaLQ(x.asesor)?metaPill(x.gest):'<span class="pill na">No aplica</span>'}</td><td class="num">${fmt(x.rec)}</td><td class="num">${x.tr==null?'–':fmt(x.tr)}</td><td class="num">${x.tr==null?'–':fmtP(pct(Math.max(x.rec-x.tr,0),x.rec))}</td></tr>`).join('')+
+    `<tr class="total"><td>Total</td><td></td><td class="num">${fmt(a.band)}</td><td class="num">${fmt(a.at)}</td><td class="num">${fmt(a.sin)}</td><td class="num">${fmtP(pct(a.at,a.band))}</td><td class="num">${fmt(a.gest)}</td><td></td><td class="num">${fmt(a.rec)}</td><td class="num">${fmt(tr)}</td><td class="num">${fmtP(pct(noTr,lqRec))}</td></tr></tbody>`;
+  const ch = list.filter(x=>x.band>0);
+  chart('cDiaAses',{type:'bar',data:{labels:ch.map(x=>shortName(x.asesor)),datasets:[barDs('Gestionados',ch.map(x=>x.at),C.s1,{stack:'s'}),barDs('Sin gestionar',ch.map(x=>x.sin),C.s2,{stack:'s'})]},
+    options:{indexAxis:'y',scales:{y:axisX({stacked:true,ticks:{color:C.text,autoSkip:false}}),x:axisY({stacked:true})},interaction:{mode:'index',intersect:false},
+      plugins:{tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.parsed.x)}}}}});
+  const mm = META_LQ.map(n=>{ const r=DATA.detalle.find(r=>r.f===S.dia&&norm(r.asesor)===norm(n)); return {n, v: r && (r.gest>0||r.msj>0) ? r.gest : null}; });
+  chart('cDiaMeta',{type:'bar',data:{labels:mm.map(x=>shortName(x.n)),datasets:[barDs('Contactos gestionados',mm.map(x=>x.v),C.s1)]},
+    options:{scales:{x:axisX(),y:axisY({suggestedMax:META*1.2})},plugins:{metaLine:{value:META}}}});
+}
+
+function renderMeta(){
+  const ds = rangeDates();
+  const per = META_LQ.map((n,i)=>{
+    const rs = DATA.detalle.filter(r=>inRange(r.f)&&norm(r.asesor)===norm(n));
+    const act = rs.filter(r=>r.gest>0||r.msj>0);
+    const tot = act.reduce((s,r)=>s+r.gest,0);
+    const ok = act.filter(r=>r.gest>=META).length;
+    const best = act.reduce((b,r)=>!b||r.gest>b.gest?r:b,null);
+    const byDay = Object.fromEntries(act.map(r=>[r.f,r.gest]));
+    return {n, color:COLORS[i], dias:act.length, tot, ok, avg: act.length? tot/act.length : 0, best, byDay};
+  });
+  $('metaCards').innerHTML = per.map(p=>{
+    const cum = pct(p.ok,p.dias); const w=Math.min(p.avg/META*100,100);
+    const cls = p.avg>=META?'ok':p.avg>=50?'warn':'bad';
+    return `<div class="card meta-card"><div class="name"><span><i class="swatch" style="background:${p.color}"></i> ${esc(p.n)}</span><span class="pill ${cls}">${p.avg>=META?'✓ En meta':'✗ Bajo meta'}</span></div>
+      <div class="big num">${fmt1(p.avg)} <small>contactos / día</small></div>
+      <div class="progress"><b style="width:${w}%;background:${p.avg>=META?'#22a05a':p.avg>=50?'#e0a100':'#d6493b'}"></b></div>
+      <div class="row"><span>Días que cumplió</span><strong class="num">${fmt(p.ok)} de ${fmt(p.dias)} (${fmtP(cum)})</strong></div>
+      <div class="row"><span>Brecha diaria vs. meta</span><strong class="num">${p.avg>=META?'+':'−'}${fmt1(Math.abs(p.avg-META))}</strong></div>
+      <div class="row"><span>Total contactos</span><strong class="num">${fmt(p.tot)}</strong></div>
+      <div class="row"><span>Mejor día</span><strong>${p.best?fmt(p.best.gest)+' · '+dShort(p.best.f):'–'}</strong></div></div>`; }).join('');
+  $('metaLegend').innerHTML = per.map(p=>`<span><i class="line" style="background:${p.color}"></i>${esc(p.n)}</span>`).join('')+'<span><i class="dash"></i>Meta 70</span>';
+  chart('cMeta',{type:'line',data:{labels:ds.map(dShort),datasets:per.map(p=>({label:p.n,data:ds.map(f=>p.byDay[f]??null),borderColor:p.color,backgroundColor:p.color,borderWidth:2,pointRadius:3.5,pointHoverRadius:6,pointBorderColor:'#fff',pointBorderWidth:1.5,tension:.15,spanGaps:false}))},
+    options:{interaction:{mode:'index',intersect:false},scales:{x:axisX(),y:axisY({suggestedMax:META*1.3})},plugins:{metaLine:{value:META}}}});
+  $('tHeat').innerHTML = `<thead><tr><th>Asesora</th>${ds.map(f=>`<th>${dDow(f).replace(' ','<br>')}</th>`).join('')}<th>Cumplió</th></tr></thead><tbody>`+
+    per.map(p=>`<tr><td><i class="swatch" style="background:${p.color}"></i> ${esc(p.n)}</td>${ds.map(f=>{ const v=p.byDay[f]; if(v==null) return '<td class="h-off" title="Sin actividad">–</td>'; return `<td class="${v>=META?'h-ok':v>=50?'h-mid':'h-low'}" title="${esc(p.n)} · ${dLong(f)}: ${v} contactos">${v}</td>`; }).join('')}<td><strong>${fmt(p.ok)}/${fmt(p.dias)}</strong></td></tr>`).join('')+'</tbody>';
+}
+
+function lqTransfRows(filterDate){
+  const lq = byAsesor(DATA.detalle.filter(r=>filterDate(r.f)&&r.equipo==='LQ'));
+  return lq.map(x=>{ x.tr = transfCount(t=>filterDate(t.f)&&t.ant===x.id); x.no=Math.max(x.rec-x.tr,0); return x; }).filter(x=>x.rec>0||x.tr>0);
+}
+function renderTransf(){
+  const rows = lqTransfRows(inRange).sort((a,b)=>(isMetaLQ(b.asesor)-isMetaLQ(a.asesor))||b.rec-a.rec);
+  const tot = rows.reduce((o,x)=>({rec:o.rec+x.rec,tr:o.tr+x.tr,no:o.no+x.no,gest:o.gest+x.gest}),{rec:0,tr:0,no:0,gest:0});
+  const contactos = new Set(DATA.transf.filter(t=>inRange(t.f)).map(t=>t.cid)).size;
+  $('kTransf').innerHTML =
+    kpi('Chats recibidos por LQ', fmt(tot.rec), `${rows.length} asesores LQ con actividad`, 'k-navy') +
+    kpi('Transferencias a Televentas', fmt(tot.tr), `${fmt(contactos)} contactos distintos`, 'k-teal') +
+    kpi('No transferidos', fmt(tot.no), 'Se quedaron en LQ o se cerraron', 'k-yellow') +
+    kpi('% no transferido · área', fmtP(pct(tot.no,tot.rec)), `Transferido: ${fmtP(pct(tot.tr,tot.rec))}`, 'k-red');
+  const line = x=>`<td class="num">${fmt(x.rec)}</td><td class="num">${fmt(x.tr)}</td><td class="num">${fmt(x.no)}</td><td class="num"><div class="bar-cell">${fmtP(pct(x.no,x.rec))}<span class="minibar"><b style="width:${Math.min(pct(x.no,x.rec)||0,100)}%;background:var(--s2)"></b></span></div></td><td class="num">${fmtP(pct(x.tr,x.rec))}</td><td class="num">${fmt(x.gest)}</td>`;
+  $('tTransf').innerHTML = `<thead><tr><th class="l" data-nosort>Asesora LQ</th><th data-nosort>Chats recibidos</th><th data-nosort>Transferidos a Televentas</th><th data-nosort>No transferidos</th><th data-nosort>% no transferido</th><th data-nosort>% transferido</th><th data-nosort>Contactos gestionados</th></tr></thead><tbody>`+
+    rows.map(x=>`<tr><td>${esc(x.asesor)} ${isMetaLQ(x.asesor)?'':'<span class="pill na">sin meta</span>'}</td>${line(x)}</tr>`).join('')+
+    `<tr class="total"><td>Total área LQ</td>${line(tot)}</tr></tbody>`;
+  // Selector de asesora
+  const sel = $('trAsesora'); const cur=S.trAsesora;
+  sel.innerHTML = '<option value="">Total área LQ</option>'+rows.map(x=>`<option value="${esc(x.id)}">${esc(x.asesor)}</option>`).join('');
+  sel.value = rows.some(x=>x.id===cur)?cur:''; S.trAsesora=sel.value;
+  const ds = rangeDates();
+  const daily = ds.map(f=>{ const rs=DATA.detalle.filter(r=>r.f===f&&r.equipo==='LQ'&&(!S.trAsesora||r.id===S.trAsesora)); const rec=rs.reduce((s,r)=>s+r.rec,0);
+    const tr=transfCount(t=>t.f===f&&(!S.trAsesora||t.ant===S.trAsesora)); return {f,rec,tr,no:Math.max(rec-tr,0)}; });
+  const nm = S.trAsesora ? rows.find(x=>x.id===S.trAsesora)?.asesor : 'Total del área LQ';
+  $('trDailyHint').textContent = nm+'.';
+  chart('cTrDaily',{type:'bar',data:{labels:ds.map(dShort),datasets:[barDs('Transferidos',daily.map(d=>d.tr),C.s3,{stack:'s'}),barDs('No transferidos',daily.map(d=>d.no),C.s2,{stack:'s'})]},
+    options:{scales:{x:axisX({stacked:true}),y:axisY({stacked:true})},interaction:{mode:'index',intersect:false},
+      plugins:{tooltip:{callbacks:{footer:items=>{const d=daily[items[0].dataIndex]; return 'Recibidos: '+fmt(d.rec)+' · No transferido: '+fmtP(pct(d.no,d.rec));}}}}}});
+  const oc={}; DATA.transf.filter(t=>inRange(t.f)&&(!S.trAsesora||t.ant===S.trAsesora)).forEach(t=>{ const k=t.origen==='enrutador'?'Enrutador':t.origen==='manual'?'Manual (asesora)':t.origen==='transferencia'?'Transferencia':'Otro'; oc[k]=(oc[k]||0)+1; });
+  const ok = Object.keys(oc).sort((a,b)=>oc[b]-oc[a]); const tt=ok.reduce((s,k)=>s+oc[k],0);
+  $('origLegend').innerHTML = ok.map((k,i)=>`<span><i style="background:${[C.s1,C.s3,C.s2,C.s4][i]}"></i>${k}: ${fmt(oc[k])} (${fmtP(pct(oc[k],tt))})</span>`).join('');
+  chart('cOrigen',{type:'doughnut',data:{labels:ok,datasets:[{data:ok.map(k=>oc[k]),backgroundColor:ok.map((k,i)=>[C.s1,C.s3,C.s2,C.s4][i]),borderColor:'#fff',borderWidth:2}]},
+    options:{cutout:'62%',plugins:{tooltip:{callbacks:{label:c=>' '+c.label+': '+fmt(c.parsed)+' ('+fmtP(pct(c.parsed,tt))+')'}}}}});
+  $('tTrDia').innerHTML = `<thead><tr><th class="l" data-nosort>Fecha</th><th data-nosort>Chats recibidos</th><th data-nosort>Transferidos</th><th data-nosort>No transferidos</th><th data-nosort>% no transferido</th><th data-nosort>% transferido</th></tr></thead><tbody>`+
+    daily.slice().reverse().map(d=>`<tr><td style="text-transform:capitalize">${dObj(d.f).toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'})}</td><td class="num">${fmt(d.rec)}</td><td class="num">${fmt(d.tr)}${d.tr>d.rec?' <span class="pill na" title="Incluye chats recibidos en días anteriores">*</span>':''}</td><td class="num">${fmt(d.no)}</td><td class="num">${fmtP(pct(d.no,d.rec))}</td><td class="num">${fmtP(d.rec?Math.min(pct(d.tr,d.rec),100):null)}</td></tr>`).join('')+
+    (()=>{const t=daily.reduce((o,d)=>({rec:o.rec+d.rec,tr:o.tr+d.tr}),{rec:0,tr:0}); t.no=Math.max(t.rec-t.tr,0); return `<tr class="total"><td>Total</td><td class="num">${fmt(t.rec)}</td><td class="num">${fmt(t.tr)}</td><td class="num">${fmt(t.no)}</td><td class="num">${fmtP(pct(t.no,t.rec))}</td><td class="num">${fmtP(pct(t.tr,t.rec))}</td></tr>`;})()+'</tbody>';
+}
+
+let sortAses = {k:'band', dir:-1};
+let lastAses = [];
+function renderAsesor(){
+  const rows = DATA.detalle.filter(r=>inRange(r.f)&&teamOk(r.equipo));
+  let list = byAsesor(rows).filter(x=>x.band>0||x.gest>0||x.rec>0).map(x=>{ x.tr = x.equipo==='LQ'?transfCount(t=>inRange(t.f)&&t.ant===x.id):null; x.avg = x.nd? x.gest/x.nd : 0; x.pAt=pct(x.at,x.band); return x; });
+  const k=sortAses.k, d=sortAses.dir;
+  list.sort((a,b)=>{ const va=a[k], vb=b[k]; if(typeof va==='string') return d*String(va).localeCompare(String(vb),'es'); return d*((va??-1)-(vb??-1)); });
+  lastAses = list;
+  const cols = [['asesor','Asesor','l'],['equipo','Equipo','l'],['nd','Días activos'],['rec','Chats recibidos'],['band','Ingresados'],['at','Gestionados'],['sin','Sin gestionar'],['pAt','% gestionado'],['gest','Contactos gestionados'],['avg','Promedio diario'],['tr','Transf. a Televentas'],['msj','Mensajes enviados'],['entSR','Entrantes sin respuesta'],['resp','Resp. prom. (min)']];
+  const tot = agg(rows); const trT = transfCount(t=>inRange(t.f));
+  const teamTot = t => { const a=agg(rows.filter(r=>r.equipo===t)); return a; };
+  const cell = (x,c) => { const v=x[c]; switch(c){ case 'asesor': return `<td>${esc(v)}</td>`; case 'equipo': return `<td class="l">${teamPill(v)}</td>`; case 'pAt': return `<td class="num">${fmtP(v)}</td>`; case 'avg': return `<td class="num">${isMetaLQ(x.asesor)?metaPill(Math.round(v)):fmt1(v)}</td>`; case 'resp': return `<td class="num">${fmt1(v)}</td>`; case 'tr': return `<td class="num">${v==null?'–':fmt(v)}</td>`; default: return `<td class="num">${fmt(v)}</td>`; } };
+  const sumRow = (label,a,tr) => `<tr class="${label.startsWith('Total ')?'sub':'total'}"><td>${label}</td><td></td><td></td><td class="num">${fmt(a.rec)}</td><td class="num">${fmt(a.band)}</td><td class="num">${fmt(a.at)}</td><td class="num">${fmt(a.sin)}</td><td class="num">${fmtP(pct(a.at,a.band))}</td><td class="num">${fmt(a.gest)}</td><td></td><td class="num">${tr==null?'–':fmt(tr)}</td><td class="num">${fmt(a.msj)}</td><td class="num">${fmt(a.entSR)}</td><td class="num">${fmt1(a.resp)}</td></tr>`;
+  const teamsShown = S.equipo?[S.equipo]:['LQ','Televentas'];
+  $('tAses').innerHTML = `<thead><tr>${cols.map(([c,l,cl])=>`<th class="${cl||''}" data-k="${c}">${l}${sortAses.k===c?(sortAses.dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>`+
+    list.map(x=>`<tr>${cols.map(([c])=>cell(x,c)).join('')}</tr>`).join('')+
+    (teamsShown.length>1? teamsShown.map(t=>sumRow('Total '+t, teamTot(t), t==='LQ'?trT:null)).join(''):'')+
+    sumRow('Total general', tot, (!S.equipo||S.equipo==='LQ')?trT:null)+'</tbody>';
+  $('tAses').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{ const k=th.dataset.k; sortAses = {k, dir: sortAses.k===k ? -sortAses.dir : (k==='asesor'||k==='equipo'?1:-1)}; renderAsesor(); });
+  const ch = list.filter(x=>x.band>0).sort((a,b)=>b.band-a.band);
+  $('cAsesBox').style.height = Math.max(260, ch.length*30+60)+'px';
+  chart('cAses',{type:'bar',data:{labels:ch.map(x=>x.asesor+' · '+x.equipo),datasets:[barDs('Gestionados',ch.map(x=>x.at),C.s1,{stack:'s'}),barDs('Sin gestionar',ch.map(x=>x.sin),C.s2,{stack:'s'})]},
+    options:{indexAxis:'y',scales:{y:axisX({stacked:true,ticks:{color:C.text,autoSkip:false}}),x:axisY({stacked:true})},interaction:{mode:'index',intersect:false},
+      plugins:{tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+fmt(c.parsed.x),footer:items=>{const t=items.reduce((s,i)=>s+i.parsed.x,0); return 'Ingresados: '+fmt(t)+' · Gestionado: '+fmtP(pct(items[0].parsed.x,t));}}}}}});
+}
+function downloadCsv(){
+  const h=['Asesor','Equipo','Días activos','Chats recibidos','Ingresados','Gestionados','Sin gestionar','% gestionado','Contactos gestionados','Promedio diario','Transferidos a Televentas','% no transferido','Mensajes enviados','Entrantes sin respuesta','Respuesta prom. (min)'];
+  const r=lastAses.map(x=>[x.asesor,x.equipo,x.nd,x.rec,x.band,x.at,x.sin,x.pAt==null?'':x.pAt.toFixed(1),x.gest,x.avg.toFixed(1),x.tr??'',x.tr==null?'':(pct(Math.max(x.rec-x.tr,0),x.rec)??0).toFixed(1),x.msj,x.entSR,x.resp==null?'':x.resp.toFixed(1)]);
+  const csv='﻿'+[h,...r].map(l=>l.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=`gestion_asesores_${S.desde}_a_${S.hasta}.csv`; a.click();
+}
+
+/* ===== Carga ===== */
+function setStatus(cls, txt){ $('dot').className='dot '+cls; $('statusTxt').textContent=txt; $('statusTxt').title=txt; }
+function notice(html, err){ $('notices').innerHTML = html ? `<div class="notice ${err?'err':''}">${html}</div>` : ''; }
+function loader(on, msg){ $('loader').classList.toggle('hide',!on); if(msg) $('loaderMsg').textContent=msg; }
+function setData(d){
+  DATA = d; const all = dates();
+  if(!all.length){ notice('El archivo no tiene datos en la hoja “Detalle asesor-día”.', true); return; }
+  const keep = S.desde && S.hasta && all.includes(S.desde) && all.includes(S.hasta);
+  if(!keep){ S.desde=all[0]; S.hasta=all[all.length-1]; }
+  for(const id of ['fDesde','fHasta']){ $(id).min=all[0]; $(id).max=all[all.length-1]; }
+  $('fDesde').value=S.desde; $('fHasta').value=S.hasta;
+  S.dia = all[all.length-1];
+  const mod = d.modificado ? new Date(d.modificado).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  setStatus('', `${d.archivo} · actualizado ${mod} · datos al ${dShort(all[all.length-1])}`);
+  renderAll();
+}
+async function refresh(){
+  if(!CONECTOR){ notice('El conector con Drive aún no está configurado. Mientras tanto usa <strong>Cargar archivo</strong> con el Excel de Reporte_Comercial_AGILONE.'); return; }
+  $('btnRefresh').disabled=true; loader(true,'Leyendo Reporte_Comercial_AGILONE desde Drive… (puede tardar hasta un minuto)'); setStatus('off','Actualizando…');
+  try{
+    const r = await fetch(CONECTOR,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:PWD}),redirect:'follow'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const o = await r.json();
+    if(!o.ok) throw new Error(o.error==='clave' ? 'La clave no fue aceptada por el conector.' : o.error);
+    notice(''); setData(fromConnector(o));
+  }catch(e){
+    setStatus('err','No se pudo actualizar'); notice('No se pudieron leer los datos de Drive: '+esc(e.message)+'. Puedes intentarlo de nuevo o usar <strong>Cargar archivo</strong>.', true);
+  }finally{ loader(false); $('btnRefresh').disabled=false; }
+}
+function b64(s){ return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); }
+async function unlock(pwd, enc){
+  const [salt,iv,ct] = enc.split('.').map(b64);
+  const base = await crypto.subtle.importKey('raw',new TextEncoder().encode(pwd),'PBKDF2',false,['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct));
+}
+async function enter(pwd, silent){
+  try{
+    if((await unlock(pwd, CHECK_ENC))!=='agilex-ok') throw 0;
+  }catch(e){ if(!silent){ $('gateErr').textContent='Clave incorrecta. Verifícala e inténtalo de nuevo.'; $('pwd').select(); } try{sessionStorage.removeItem('gc_k');}catch(_){} return; }
+  PWD = pwd; try{ sessionStorage.setItem('gc_k',pwd); }catch(e){}
+  try{ if(!CONECTOR_ENC.startsWith('__')) CONECTOR = await unlock(pwd, CONECTOR_ENC); }catch(e){}
+  $('gate').hidden = true;
+  refresh();
+}
+
+/* ===== Eventos ===== */
+$('gateForm').onsubmit = e=>{ e.preventDefault(); $('gateErr').textContent='Verificando…'; enter($('pwd').value); };
+$('btnOut').onclick = ()=>{ try{sessionStorage.removeItem('gc_k');}catch(e){} location.reload(); };
+$('btnRefresh').onclick = refresh;
+$('file').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; loader(true,'Leyendo '+f.name+'…');
+  try{ const d=await fromWorkbookFile(f); notice(''); setData(d); }catch(err){ notice('No se pudo leer el archivo: '+esc(err.message), true); } finally{ loader(false); e.target.value=''; } };
+$('fDesde').onchange = ()=>{ S.desde=$('fDesde').value; if(S.desde>S.hasta){ S.hasta=S.desde; $('fHasta').value=S.hasta; } renderAll(); };
+$('fHasta').onchange = ()=>{ S.hasta=$('fHasta').value; if(S.hasta<S.desde){ S.desde=S.hasta; $('fDesde').value=S.desde; } renderAll(); };
+$('fEquipo').onchange = ()=>{ S.equipo=$('fEquipo').value; renderAll(); };
+$('quick').onclick = e=>{ const q=e.target.dataset.q; if(!q||!DATA) return; const all=dates(); const last=all[all.length-1];
+  if(q==='all'){ S.desde=all[0]; S.hasta=last; } else if(q==='7'){ S.desde=all.find(f=>f>=isoAdd(last,-6))||all[0]; S.hasta=last; } else { S.desde=S.hasta=last; }
+  $('fDesde').value=S.desde; $('fHasta').value=S.hasta; renderAll(); if(q!=='all') e.target.classList.add('on'); };
+$('tabs').onclick = e=>{ const t=e.target.closest('.tab'); if(!t) return; S.tab=t.dataset.tab;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b===t));
+  document.querySelectorAll('.panel').forEach(p=>p.hidden = p.id!=='p-'+S.tab); renderAll(); };
+$('dSel').onchange = ()=>{ const all=dates(); const v=$('dSel').value; S.dia = all.includes(v)?v:(all.filter(f=>f<=v).pop()||all[0]); renderDia(); };
+$('dPrev').onclick = ()=>{ const all=dates(); const i=all.indexOf(S.dia); if(i>0){ S.dia=all[i-1]; renderDia(); } };
+$('dNext').onclick = ()=>{ const all=dates(); const i=all.indexOf(S.dia); if(i<all.length-1){ S.dia=all[i+1]; renderDia(); } };
+$('trAsesora').onchange = ()=>{ S.trAsesora=$('trAsesora').value; renderTransf(); };
+$('btnCsv').onclick = downloadCsv;
+(()=>{ let k=null; try{ k=sessionStorage.getItem('gc_k'); }catch(e){} if(k) enter(k,true); })();
+</script>
+</body>
+</html>
