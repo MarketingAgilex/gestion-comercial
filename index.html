@@ -302,7 +302,7 @@ const COLORS = ['#5558b0','#f2a600','#00a88a','#ec4647'];
 const C = {s1:'#5558b0', s2:'#f2a600', s3:'#00a88a', s4:'#ec4647', bad:'#c0392b', grid:'#eef0f5', text:'#4b4d6b', muted:'#80849e'};
 /* El identificador del Google Sheet va cifrado con la clave de acceso (AES-GCM, clave derivada con PBKDF2). */
 const CHECK_ENC = "hTcLDqqZfE7Q/hEQN8YfLQ==.JOe8zzow/tXRFA7y.zpLeff1IJcWQcbFsFS7lWAYHsweJqQ/61w==";
-const SHEET_ENC = "azVyS4sAlsb48GeIm/53Nw==.MP1f7bn2HwYkFPZi.PU0pBH2fp1XRyhQQvXDw/iwQUVmxNVg8chX691aK5J2wrK7kGdNu30KNaM4GZjJA1lrcREO4IkgxMeD+Z2Zjbw==";
+const SHEET_ENC = "eFyOamIis+sFmlXEGCbj6Q==./RuvdzsyLwQZuEXU.gPooVgK9/lh/6pfI6qCP+h1V6Nf8edcoXnIOR3WsjDhzAOaDQazCqgxE77hqFTR3IGUv0dcnGKTPSgIcncl2jamvXSQSuvtxoHDiX02eUqQKv61OV+QJYJ1O6vWT5KyXc2Meh2PGX08Uqz0fRGNV";
 const HOJAS = {detalle:'Detalle asesor-día', asig:'Asignaciones', dia:'Por día'};
 
 /* ===== Utilidades ===== */
@@ -326,7 +326,7 @@ function teamPill(t){ return t==='LQ' ? '<span class="pill lq">LQ</span>' : t===
 function metaPill(v){ if(v==null) return '<span class="pill na">–</span>'; return v>=META ? '<span class="pill ok">✓ '+fmt(v)+'</span>' : v>=50 ? '<span class="pill warn">✗ '+fmt(v)+'</span>' : '<span class="pill bad">✗ '+fmt(v)+'</span>'; }
 
 /* ===== Estado ===== */
-let DATA = null, PWD = null, SHEET_IDS = [];
+let DATA = null, PWD = null, SHEET_IDS = []; let FALLIDOS = 0;
 const S = { desde:null, hasta:null, equipo:'', tab:'resumen', dia:null, trAsesora:'' };
 
 /* ===== Normalización de datos ===== */
@@ -369,7 +369,11 @@ async function fromSheet(id){
 }
 /* Lee todos los archivos (un Google Sheet por mes) y une los datos; si una fecha está en dos archivos, gana el más reciente de la lista */
 async function fromSheets(){
-  const parts = await Promise.all(SHEET_IDS.map(id=>fromSheet(id)));
+  const res = await Promise.allSettled(SHEET_IDS.map(id=>fromSheet(id)));
+  const parts = res.filter(r=>r.status==='fulfilled').map(r=>r.value);
+  const fallidos = res.filter(r=>r.status==='rejected').length;
+  if(!parts.length) throw res[0].reason;
+  FALLIDOS = fallidos;
   const det = new Map(), pd = new Map();
   parts.forEach(p=>{ p.detalle.forEach(r=>det.set(r[0]+'|'+r[1], r)); p.porDia.forEach(r=>pd.set(r[0], r)); });
   return fromConnector({archivo: SHEET_IDS.length>1 ? SHEET_IDS.length+' archivos Reporte_Comercial_AGILONE' : 'Reporte_Comercial_AGILONE', modificado:new Date().toISOString(), detalle:[...det.values()], porDia:[...pd.values()]});
@@ -573,7 +577,7 @@ function setData(d){
 async function refresh(){
   if(!SHEET_IDS.length) return;
   $('btnRefresh').disabled=true; loader(true,'Leyendo Reporte_Comercial_AGILONE…'); setStatus('off','Actualizando…');
-  try{ const d = await fromSheets(); notice(''); setData(d); }
+  try{ const d = await fromSheets(); notice(FALLIDOS ? `No se pudo leer ${FALLIDOS} de ${SHEET_IDS.length} archivos (probablemente no está compartido como “Cualquier persona con el enlace · Lector”). Se muestran los demás.` : '', !!FALLIDOS); setData(d); }
   catch(e){ setStatus('err','No se pudo actualizar'); notice(esc(e.message), true); }
   finally{ loader(false); $('btnRefresh').disabled=false; }
 }
