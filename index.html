@@ -684,7 +684,7 @@ function renderCuadro(){
       `<div class="fn-row"><div class="fn-lbl">${x.l}<small>${x.s}</small></div><div class="fn-track"><div class="fn-bar" style="width:${w}%;background:${x.c}">${x.v==null?'–':fmt(x.v)}</div></div><div class="fn-pct">${x.p&&x.p[0]!=null?`<b>${fmtP(x.p[0])}</b>${x.p[1]}`:(i===0?'<b>100 %</b>punto de partida':'')}</div></div>`; }).join('');
   $('cqFun').innerHTML = `<h5>Embudo del día<span>Cada % compara con el paso anterior</span></h5>
     <div class="fn">${fnRows}</div>
-    <div class="fn-total"><div class="t">Conversión total</div><div class="n num">${hayVentas?fmtP(pct(ven,lqAsig)):'–'}</div><div class="d">${hayVentas?`${fmt(ven)} ventas de ${fmt(lqAsig)} leads asignados`:'Las ventas se cuentan desde el 1 dic'}</div></div>
+    <div class="fn-total"><div class="t">Conversión a venta</div><div class="n num">${hayVentas?fmtP(pct(ven,lqTV)):'–'}</div><div class="d">${hayVentas?`${fmt(ven)} ventas de ${fmt(lqTV)} leads asignados a Televentas`:'Las ventas se cuentan desde el 1 dic'}</div></div>
     ${lqGest>lqAsig?'<div class="fn-note">Lo gestionado por LQ puede superar lo asignado porque también incluye clientes de días anteriores que volvieron a escribir.</div>':''}`;
   const leads = (DATA.porDia.find(p=>p.f===f)||{}).leads;
   $('cqResumen').innerHTML = `Leads nuevos del día: <strong>${fmt(leads)}</strong> · Gestionados por LQ: <strong>${fmt(lqGest)}</strong> · Ventas: <strong>${hayVentas?fmt(venAll):'–'}</strong>${hayVentas&&lqGest?` · Cierre vs. gestionado por LQ: <strong>${fmtP(pct(venAll,lqGest))}</strong>`:''}`;
