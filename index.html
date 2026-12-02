@@ -128,6 +128,36 @@ tr.sub td{font-weight:700;background:#fbfbfd}
 .daynav input{background:#fff;border:1px solid var(--border);border-radius:9px;padding:7px 10px}
 .daynav .dlabel{font-family:Montserrat,sans-serif;font-weight:800;color:var(--navy-dd);font-size:16px;text-transform:capitalize}
 
+/* Cuadro diario para gerencia */
+.cuadro{background:#fff;border:1px solid var(--border);border-radius:18px;padding:20px 22px 18px;margin-top:16px;box-shadow:0 6px 24px #1b1c3d0d}
+.cq-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid var(--yellow);padding-bottom:12px;flex-wrap:wrap}
+.cq-head img{height:34px}
+.cq-title{font-family:Montserrat,sans-serif;font-weight:800;color:var(--navy-dd);font-size:18px;line-height:1.2}
+.cq-title small{display:block;font-size:13px;color:var(--text-2);font-weight:600}
+.cq-nav{display:flex;gap:6px;align-items:center}
+.cq-nav input{border:1px solid var(--border);border-radius:9px;padding:5px 8px;background:var(--surface-2)}
+.cq-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}
+.cq-side{border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.cq-side .sh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;color:#fff}
+.cq-side.lq .sh{background:var(--navy)}
+.cq-side.tv .sh{background:var(--yellow);color:var(--navy-dd)}
+.cq-side .sh b{font-family:Montserrat,sans-serif;font-size:16px;font-weight:800}
+.cq-side .sh span{font-size:12.5px;font-weight:600;opacity:.95}
+.cq-big{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border)}
+.cq-big>div{padding:10px 14px;text-align:center}
+.cq-big>div+div{border-left:1px solid var(--border)}
+.cq-big .n{font-family:Montserrat,sans-serif;font-size:28px;font-weight:800;color:var(--navy-dd);line-height:1.1}
+.cq-big .t{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.cq-side table{font-size:13.5px}
+.cq-side th{background:var(--surface-2);position:static;cursor:default}
+.cq-side td,.cq-side th{padding:8px 12px}
+.cq-side tr.total td{background:#f3f4fa}
+.cbar{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.cbar .tr{width:64px;height:7px;border-radius:4px;background:var(--grid);overflow:hidden}
+.cbar .tr b{display:block;height:100%;border-radius:4px}
+.cq-foot{display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+@media (max-width:900px){.cq-grid{grid-template-columns:1fr}}
+
 /* Embudo (resumen ejecutivo) */
 .funnel{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:16px;align-items:stretch}
 .fstep{background:#fff;border:1px solid var(--border);border-radius:16px;padding:18px 16px 16px;position:relative;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:170px}
@@ -245,6 +275,26 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
   <main>
     <!-- RESUMEN -->
     <section class="panel" id="p-ejecutivo">
+      <div class="cuadro" id="cuadro">
+        <div class="cq-head">
+          <div style="display:flex;align-items:center;gap:14px"><img src="assets/logo-agilex.png" alt="Ágilex"><div class="cq-title">Gestión comercial diaria<small id="cqFecha"></small></div></div>
+          <div class="cq-nav" data-html2canvas-ignore><button class="btn ghost sm" id="cqPrev">‹</button><input type="date" id="cqDia"><button class="btn ghost sm" id="cqNext">›</button></div>
+        </div>
+        <div class="cq-grid">
+          <div class="cq-side lq">
+            <div class="sh"><b>LQ · Calificación</b><span>Meta: 70 gestionados por asesora</span></div>
+            <div class="cq-big"><div><div class="n num" id="cqLqAsig"></div><div class="t">Leads asignados</div></div><div><div class="n num" id="cqLqTV"></div><div class="t">Asignados a Televentas</div></div></div>
+            <table id="cqLQ"></table>
+          </div>
+          <div class="cq-side tv">
+            <div class="sh"><b>Televentas · Cierre</b><span>% cierre = ventas ÷ asignaciones recibidas</span></div>
+            <div class="cq-big"><div><div class="n num" id="cqTvRec"></div><div class="t">Asignaciones recibidas</div></div><div><div class="n num" id="cqTvVen"></div><div class="t">Ventas</div></div></div>
+            <table id="cqTV"></table>
+          </div>
+        </div>
+        <div class="cq-foot"><span id="cqResumen"></span><span>Fuente: Reporte_Comercial_AGILONE (GHL)</span></div>
+      </div>
+      <div class="section-title"><h3>Recorrido del periodo seleccionado</h3><span>Usa los filtros de fecha de arriba</span></div>
       <div class="funnel" id="funnel"></div>
       <div id="ejNota"></div>
       <div class="teamhead"><span class="pill lq">LQ</span><h3>Desglose por asesora LQ</h3><span>Leads que recibió, personas con las que habló y lo que pasó a Televentas</span></div>
@@ -577,7 +627,34 @@ function renderTransf(){
 let sortAses = {k:'band', dir:-1};
 let lastAses = [];
 const VENTAS_DESDE = '2026-12-01';
+function renderCuadro(){
+  const all = dates(); if(!S.cq || !all.includes(S.cq)) S.cq = all[all.length-1];
+  const f = S.cq; $('cqDia').value=f; $('cqDia').min=all[0]; $('cqDia').max=all[all.length-1];
+  $('cqPrev').disabled = all.indexOf(f)<=0; $('cqNext').disabled = all.indexOf(f)>=all.length-1;
+  $('cqFecha').textContent = (s=>s.charAt(0).toUpperCase()+s.slice(1))(dLong(f));
+  const R = DATA.detalle.filter(r=>r.f===f);
+  const lq = R.filter(r=>r.equipo==='LQ'), tv = R.filter(r=>r.equipo==='Televentas');
+  const sum=(a,k)=>a.reduce((s,r)=>s+(r[k]||0),0);
+  const lqAsig=sum(lq,'rec'), lqGest=sum(lq,'gest'), lqTV=sum(lq,'tTV'), tvRec=sum(tv,'rec'), ven=sum(tv,'ven'), venAll=sum(R,'ven');
+  const hayVentas = f>=VENTAS_DESDE;
+  $('cqLqAsig').textContent=fmt(lqAsig); $('cqLqTV').textContent=fmt(lqTV);
+  $('cqTvRec').textContent=fmt(tvRec); $('cqTvVen').textContent=hayVentas?fmt(ven):'–';
+  const bar=(v,max,color)=>`<span class="tr"><b style="width:${max?Math.min(v/max*100,100):0}%;background:${color}"></b></span>`;
+  const lqL = lq.filter(r=>r.rec>0||r.gest>0).sort((a,b)=>(isMetaLQ(b.asesor)-isMetaLQ(a.asesor))||b.gest-a.gest);
+  $('cqLQ').innerHTML = `<thead><tr><th class="l">Asesora</th><th>Gestionados</th><th>Asignados a TV</th></tr></thead><tbody>`+
+    (lqL.length?lqL.map(r=>{ const m=isMetaLQ(r.asesor); const ok=r.gest>=META;
+      return `<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill na">apoyo</span>':''}</td><td class="num"><div class="cbar"><strong>${fmt(r.gest)}</strong>${m?`<span class="pill ${ok?'ok':'bad'}" style="min-width:54px;justify-content:center">${ok?'✓ meta':'✗ '+(r.gest-META)}</span>`:'<span style="min-width:54px"></span>'}</div></td><td class="num"><strong>${fmt(r.tTV)}</strong></td></tr>`; }).join(''):'<tr><td colspan="3" class="empty">Sin actividad</td></tr>')+
+    `<tr class="total"><td>Total LQ</td><td class="num">${fmt(lqGest)}</td><td class="num">${fmt(lqTV)} <span style="font-weight:600;color:var(--muted)">(${fmtP(pct(lqTV,lqAsig))})</span></td></tr></tbody>`;
+  const tvL = tv.filter(r=>r.rec>0||r.ven>0||r.gest>0).sort((a,b)=>b.ven-a.ven||b.rec-a.rec);
+  const maxRec = Math.max(1,...tvL.map(r=>r.rec));
+  $('cqTV').innerHTML = `<thead><tr><th class="l">Asesor</th><th>Asignaciones recibidas</th><th>Ventas</th><th>% cierre</th></tr></thead><tbody>`+
+    (tvL.length?tvL.map(r=>`<tr><td>${esc(r.asesor)}</td><td class="num"><div class="cbar"><strong>${fmt(r.rec)}</strong>${bar(r.rec,maxRec,'#f2a600')}</div></td><td class="num"><div class="cbar"><strong>${hayVentas?fmt(r.ven):'–'}</strong>${hayVentas?bar(r.ven,maxRec,'#22a05a'):''}</div></td><td class="num">${hayVentas?fmtP(pct(r.ven,r.rec)):'–'}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Sin actividad</td></tr>')+
+    `<tr class="total"><td>Total Televentas</td><td class="num">${fmt(tvRec)}</td><td class="num">${hayVentas?fmt(ven):'–'}</td><td class="num">${hayVentas?fmtP(pct(ven,tvRec)):'–'}</td></tr></tbody>`;
+  const leads = (DATA.porDia.find(p=>p.f===f)||{}).leads;
+  $('cqResumen').innerHTML = `Leads nuevos del día: <strong>${fmt(leads)}</strong> · Gestionados por LQ: <strong>${fmt(lqGest)}</strong> · Ventas: <strong>${hayVentas?fmt(venAll):'–'}</strong>${hayVentas&&lqGest?` · Cierre vs. gestionado por LQ: <strong>${fmtP(pct(venAll,lqGest))}</strong>`:''}`;
+}
 function renderEjecutivo(){
+  renderCuadro();
   const ds = rangeDates();
   const R = DATA.detalle.filter(r=>inRange(r.f));
   const lq = R.filter(r=>r.equipo==='LQ'), tv = R.filter(r=>r.equipo==='Televentas');
@@ -683,7 +760,7 @@ function setData(d){
   if(!keep){ S.desde=all[0]; S.hasta=all[all.length-1]; }
   for(const id of ['fDesde','fHasta']){ $(id).min=all[0]; $(id).max=all[all.length-1]; }
   $('fDesde').value=S.desde; $('fHasta').value=S.hasta;
-  S.dia = all[all.length-1];
+  S.dia = all[all.length-1]; S.cq = all[all.length-1];
   const mod = d.modificado ? new Date(d.modificado).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
   setStatus('', `Leído ${mod} · datos al ${dShort(all[all.length-1])}`);
   renderAll();
@@ -730,6 +807,9 @@ $('dPrev').onclick = ()=>{ const all=dates(); const i=all.indexOf(S.dia); if(i>0
 $('dNext').onclick = ()=>{ const all=dates(); const i=all.indexOf(S.dia); if(i<all.length-1){ S.dia=all[i+1]; renderDia(); } };
 $('trAsesora').onchange = ()=>{ S.trAsesora=$('trAsesora').value; renderTransf(); };
 $('btnCsv').onclick = downloadCsv;
+$('cqDia').onchange = ()=>{ const all=dates(); const v=$('cqDia').value; S.cq = all.includes(v)?v:(all.filter(f=>f<=v).pop()||all[0]); renderCuadro(); };
+$('cqPrev').onclick = ()=>{ const all=dates(); const i=all.indexOf(S.cq); if(i>0){ S.cq=all[i-1]; renderCuadro(); } };
+$('cqNext').onclick = ()=>{ const all=dates(); const i=all.indexOf(S.cq); if(i<all.length-1){ S.cq=all[i+1]; renderCuadro(); } };
 (()=>{ let k=null; try{ k=sessionStorage.getItem('gc_k'); }catch(e){} if(k) enter(k,true); })();
 </script>
 </body>
