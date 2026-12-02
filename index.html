@@ -215,6 +215,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
     <button class="tab" data-tab="dia">Por día</button>
     <button class="tab" data-tab="meta">Meta LQ · 70 contactos</button>
     <button class="tab" data-tab="transf">Transferencias de LQ</button>
+    <button class="tab" data-tab="ventas">Ventas</button>
     <button class="tab" data-tab="asesor">Total por asesor</button>
   </nav>
 
@@ -268,6 +269,15 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
     </section>
 
     <!-- POR ASESOR -->
+    <section class="panel" id="p-ventas" hidden>
+      <div class="kpis" id="kVentas"></div>
+      <div id="vNota"></div>
+      <div class="section-title"><h3>Ventas por asesor y por día</h3><span>Ventas cerradas desde el 1 de diciembre de 2026 · % cierre = ventas ÷ asignados</span></div>
+      <div class="tbl-wrap"><table id="tVentas"></table></div>
+      <div class="section-title"><h3>Ventas diarias</h3><span>Total de los equipos seleccionados · el más reciente primero</span></div>
+      <div class="tbl-wrap" style="max-width:760px"><table id="tVentasDia"></table></div>
+    </section>
+
     <section class="panel" id="p-asesor" hidden>
       <div class="section-title" style="margin-top:18px"><h3>Total general por asesor</h3>
         <span><button class="btn ghost sm" id="btnCsv">⇩ Descargar CSV</button></span></div>
@@ -287,6 +297,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         <dt>No transferidos / % no transferido</dt><dd>Leads asignados − transferidos; el % se calcula sobre los leads asignados de cada asesora LQ y del total del área.</dd>
         <dt>Equipo</dt><dd>Si alguien de otro equipo recibe 5 o más leads nuevos del enrutador en un día, ese día sus cifras suman a LQ (apoyo), igual que en el reporte.</dd>
         <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
+        <dt>Ventas cerradas</dt><dd>Contactos que pasaron a “Resultado de contacto = Venta realizada” ese día, una vez por cliente, desde el 1 de diciembre de 2026. Se asignan al asesor que cerró. % cierre = ventas ÷ chats asignados (equipos de cierre: Televentas y Retail).</dd>
         <dt>Fuente</dt><dd>Google Sheet <strong>Reporte_Comercial_AGILONE</strong> (historial de GHL), leído en vivo cada vez que se abre el tablero o se oprime <strong>Actualizar</strong>.</dd>
       </dl>
     </details>
@@ -333,7 +344,7 @@ const S = { desde:null, hasta:null, equipo:'', tab:'resumen', dia:null, trAsesor
 function fromConnector(o){
   return {
     archivo:o.archivo, modificado:o.modificado, generado:o.generado,
-    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], base:r[3], equipo:String(r[13]||r[3]||'').split(' (')[0].trim(), apoyo:/\(apoyo/i.test(String(r[13]||'')), rec:r[4]||0, band:r[5]||0, gest:r[6]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0})),
+    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], base:r[3], equipo:String(r[13]||r[3]||'').split(' (')[0].trim(), apoyo:/\(apoyo/i.test(String(r[13]||'')), rec:r[4]||0, band:r[5]||0, gest:r[6]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0, ven:r[17]||0})),
     porDia:(o.porDia||[]).map(r=>({f:r[0], leads:r[1], asig:r[2], gest:r[3]}))
   };
 }
@@ -362,7 +373,7 @@ async function fromSheet(id){
   const num = v => (v==null||v===''||isNaN(Number(v))) ? null : Number(v);
   const det = d.filter(r=>r.fecha!=null && r.asesor).map(r=>[isoFromCell(r.fecha), String(r.asesorid), String(r.asesor).trim(), String(r.equipo||'').trim(),
     num(r.asignadosrecibidos), num(r.enbandejadia), num(r.chatsgestionados), num(r.atencionpct), num(r.mensajesenviados), num(r.entrantesatendidos), num(r.entrantessinrespuesta), num(r.respuestaprommin), num(r.reasignadosquitados),
-    String(r.equipodia||r.equipo||'').trim(), num(r.transfenviados), num(r.transfateleventas), num(r.transfaotroequipo)]);
+    String(r.equipodia||r.equipo||'').trim(), num(r.transfenviados), num(r.transfateleventas), num(r.transfaotroequipo), num(r.ventas)]);
   const pick = (r,...k) => { for(const x of k) if(r[x]!=null) return num(r[x]); return null; };
   const pdia = pdRows.filter(r=>r.fecha!=null).map(r=>[isoFromCell(r.fecha), pick(r,'leads que entraron','leads ingresados'), pick(r,'asignados a lq','chats asignados'), pick(r,'chats gestionados (todas las etapas)','chats gestionados')]);
   return {detalle:det, porDia:pdia};
@@ -411,7 +422,7 @@ function renderAll(){
   $('periodSub').textContent = `${ds.length} día${ds.length===1?'':'s'} · ${S.equipo||'Todos los equipos'} · Archivo: ${DATA.archivo}`;
   document.querySelectorAll('#quick .chip').forEach(c=>c.classList.remove('on'));
   const all=dates(); if(S.desde===all[0]&&S.hasta===all[all.length-1]) document.querySelector('[data-q="all"]').classList.add('on');
-  ({resumen:renderResumen, dia:renderDia, meta:renderMeta, transf:renderTransf, asesor:renderAsesor})[S.tab]();
+  ({resumen:renderResumen, dia:renderDia, meta:renderMeta, transf:renderTransf, asesor:renderAsesor, ventas:renderVentas})[S.tab]();
 }
 
 function renderResumen(){
@@ -533,6 +544,39 @@ function renderTransf(){
 
 let sortAses = {k:'band', dir:-1};
 let lastAses = [];
+const VENTAS_DESDE = '2026-12-01';
+const CIERRE = ['Televentas','Retail'];
+function renderVentas(){
+  const ds = rangeDates().filter(f=>f>=VENTAS_DESDE);
+  if(!ds.length){
+    $('kVentas').innerHTML=''; $('tVentas').innerHTML=''; $('tVentasDia').innerHTML='';
+    $('vNota').innerHTML = '<div class="notice">Las ventas se cuentan desde el 1 de diciembre de 2026. Ajusta el rango de fechas o usa “Último mes”.</div>'; return;
+  }
+  $('vNota').innerHTML='';
+  const rows = DATA.detalle.filter(r=>ds.includes(r.f) && teamOk(r.equipo));
+  const tot = rows.reduce((s,r)=>s+r.ven,0);
+  const cierreRows = rows.filter(r=>CIERRE.includes(r.equipo));
+  const asigC = cierreRows.reduce((s,r)=>s+r.rec,0), venC = cierreRows.reduce((s,r)=>s+r.ven,0);
+  const list = byAsesor(rows).map(x=>{ x.ven = x.rows.reduce((s,r)=>s+r.ven,0); x.byDay = {}; x.rows.forEach(r=>x.byDay[r.f]=(x.byDay[r.f]||0)+r.ven); return x; })
+    .filter(x=>x.ven>0 || (CIERRE.includes(x.equipo) && x.rec>0)).sort((a,b)=>b.ven-a.ven||b.rec-a.rec);
+  const top = list.find(x=>x.ven>0);
+  const last = ds[ds.length-1], venLast = rows.filter(r=>r.f===last).reduce((s,r)=>s+r.ven,0);
+  $('kVentas').innerHTML =
+    kpi('Ventas cerradas', fmt(tot), `${ds.length} día${ds.length===1?'':'s'} desde el ${dShort(ds[0])}`, 'k-teal') +
+    kpi('Promedio diario', fmt1(tot/ds.length), `Último día (${dShort(last)}): ${fmt(venLast)} ventas`, 'k-navy') +
+    kpi('% cierre · equipos de cierre', fmtP(pct(venC,asigC)), `${fmt(venC)} ventas de ${fmt(asigC)} chats asignados`, 'k-yellow') +
+    kpi('Asesor con más ventas', top?esc(shortName(top.asesor)):'–', top?`${fmt(top.ven)} ventas · ${teamPill(top.equipo)}`:'Aún no hay ventas', 'k-red');
+  const showDays = ds.slice(-31);
+  $('tVentas').innerHTML = `<thead><tr><th class="l" data-nosort>Asesor</th><th class="l" data-nosort>Equipo</th><th data-nosort>Asignados</th><th data-nosort>Ventas</th><th data-nosort>% cierre</th>${showDays.map(f=>`<th data-nosort style="text-align:center">${dDow(f).replace(' ','<br>')}</th>`).join('')}</tr></thead><tbody>`+
+    (list.length ? list.map(x=>`<tr><td>${esc(x.asesor)}</td><td class="l">${teamPill(x.equipo)}</td><td class="num">${fmt(x.rec)}</td><td class="num"><strong>${fmt(x.ven)}</strong></td><td class="num">${fmtP(pct(x.ven,x.rec))}</td>${showDays.map(f=>{const v=x.byDay[f]; return `<td class="num" style="text-align:center;${v?'font-weight:700;color:var(--good)':'color:#c3c5d3'}">${v?v:(v===0?'0':'–')}</td>`;}).join('')}</tr>`).join('') : `<tr><td colspan="${5+showDays.length}" class="empty">Aún no hay ventas registradas en el periodo.</td></tr>`)+
+    (()=>{ const la=list.reduce((s,x)=>s+x.rec,0), lv=list.reduce((s,x)=>s+x.ven,0); return `<tr class="total"><td>Total</td><td></td><td class="num">${fmt(la)}</td><td class="num">${fmt(lv)}</td><td class="num">${fmtP(pct(lv,la))}</td>`; })()+`${showDays.map(f=>`<td class="num" style="text-align:center">${fmt(rows.filter(r=>r.f===f).reduce((s,r)=>s+r.ven,0))}</td>`).join('')}</tr></tbody>`;
+  $('tVentasDia').innerHTML = `<thead><tr><th class="l" data-nosort>Fecha</th><th data-nosort>Ventas cerradas</th><th data-nosort>Asignados a equipos de cierre</th><th data-nosort>% cierre</th><th class="l" data-nosort>Asesores con venta</th></tr></thead><tbody>`+
+    ds.slice().reverse().map(f=>{ const rs=rows.filter(r=>r.f===f); const v=rs.reduce((s,r)=>s+r.ven,0); const ac=rs.filter(r=>CIERRE.includes(r.equipo)).reduce((s,r)=>s+r.rec,0); const vc=rs.filter(r=>CIERRE.includes(r.equipo)).reduce((s,r)=>s+r.ven,0);
+      const who=rs.filter(r=>r.ven>0).sort((a,b)=>b.ven-a.ven).map(r=>`${esc(shortName(r.asesor))} (${r.ven})`).join(', ');
+      return `<tr><td style="text-transform:capitalize">${dObj(f).toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'})}</td><td class="num"><strong>${fmt(v)}</strong></td><td class="num">${fmt(ac)}</td><td class="num">${fmtP(pct(vc,ac))}</td><td class="l" style="white-space:normal">${who||'–'}</td></tr>`; }).join('')+
+    `<tr class="total"><td>Total</td><td class="num">${fmt(tot)}</td><td class="num">${fmt(asigC)}</td><td class="num">${fmtP(pct(venC,asigC))}</td><td></td></tr></tbody>`;
+}
+
 function renderAsesor(){
   const rows = DATA.detalle.filter(r=>inRange(r.f)&&teamOk(r.equipo));
   let list = byAsesor(rows).filter(x=>x.band>0||x.gest>0||x.rec>0).map(x=>{ x.tr = x.equipo==='LQ'?transfCount(t=>inRange(t.f)&&t.ant===x.id):null; x.avg = x.nd? x.gest/x.nd : 0; x.pAt=pct(x.at,x.band); return x; });
