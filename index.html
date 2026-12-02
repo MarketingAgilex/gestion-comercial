@@ -203,6 +203,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
       </label>
       <div class="quick" id="quick">
         <button class="chip" data-q="all">Todo el periodo</button>
+        <button class="chip" data-q="mes">Último mes</button>
         <button class="chip" data-q="7">Últimos 7 días</button>
         <button class="chip" data-q="last">Último día</button>
       </div>
@@ -301,7 +302,7 @@ const COLORS = ['#5558b0','#f2a600','#00a88a','#ec4647'];
 const C = {s1:'#5558b0', s2:'#f2a600', s3:'#00a88a', s4:'#ec4647', bad:'#c0392b', grid:'#eef0f5', text:'#4b4d6b', muted:'#80849e'};
 /* El identificador del Google Sheet va cifrado con la clave de acceso (AES-GCM, clave derivada con PBKDF2). */
 const CHECK_ENC = "hTcLDqqZfE7Q/hEQN8YfLQ==.JOe8zzow/tXRFA7y.zpLeff1IJcWQcbFsFS7lWAYHsweJqQ/61w==";
-const SHEET_ENC = "hyGmQIx7xbEhakemIq8VNQ==.Maxxzcn0W7roZI3K.yFAdD+A7URYITt+AadHbcnl1RBFZUP4MIcotaINZGTEQLqFn5PKzLM9fARksIKTStPxAQj4Arc9gq/f6";
+const SHEET_ENC = "azVyS4sAlsb48GeIm/53Nw==.MP1f7bn2HwYkFPZi.PU0pBH2fp1XRyhQQvXDw/iwQUVmxNVg8chX691aK5J2wrK7kGdNu30KNaM4GZjJA1lrcREO4IkgxMeD+Z2Zjbw==";
 const HOJAS = {detalle:'Detalle asesor-día', asig:'Asignaciones', dia:'Por día'};
 
 /* ===== Utilidades ===== */
@@ -325,7 +326,7 @@ function teamPill(t){ return t==='LQ' ? '<span class="pill lq">LQ</span>' : t===
 function metaPill(v){ if(v==null) return '<span class="pill na">–</span>'; return v>=META ? '<span class="pill ok">✓ '+fmt(v)+'</span>' : v>=50 ? '<span class="pill warn">✗ '+fmt(v)+'</span>' : '<span class="pill bad">✗ '+fmt(v)+'</span>'; }
 
 /* ===== Estado ===== */
-let DATA = null, PWD = null, SHEET_ID = null;
+let DATA = null, PWD = null, SHEET_IDS = [];
 const S = { desde:null, hasta:null, equipo:'', tab:'resumen', dia:null, trAsesora:'' };
 
 /* ===== Normalización de datos ===== */
@@ -344,8 +345,8 @@ function isoFromCell(v){
   return String(v).slice(0,10);
 }
 /* Lee una pestaña del Google Sheet (consulta en vivo, sin publicar) */
-async function gviz(hoja){
-  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(hoja)}&t=${Date.now()}`;
+async function gviz(id, hoja){
+  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(hoja)}&t=${Date.now()}`;
   let txt;
   try{ const r = await fetch(url,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); txt = await r.text(); }
   catch(e){ throw new Error('No se pudo abrir el Google Sheet. Verifica que esté compartido como “Cualquier persona con el enlace · Lector”.'); }
@@ -356,15 +357,22 @@ async function gviz(hoja){
   const lab = j.table.cols.map(c=>norm(c.label||c.id));
   return j.table.rows.map(r=>{ const o={}; (r.c||[]).forEach((c,i)=>{ o[lab[i]] = c ? c.v : null; }); return o; });
 }
-async function fromSheet(){
-  const [d, pdRows] = await Promise.all([gviz(HOJAS.detalle), gviz(HOJAS.dia).catch(()=>[])]);
+async function fromSheet(id){
+  const [d, pdRows] = await Promise.all([gviz(id, HOJAS.detalle), gviz(id, HOJAS.dia).catch(()=>[])]);
   const num = v => (v==null||v===''||isNaN(Number(v))) ? null : Number(v);
   const det = d.filter(r=>r.fecha!=null && r.asesor).map(r=>[isoFromCell(r.fecha), String(r.asesorid), String(r.asesor).trim(), String(r.equipo||'').trim(),
     num(r.asignadosrecibidos), num(r.enbandejadia), num(r.chatsgestionados), num(r.atencionpct), num(r.mensajesenviados), num(r.entrantesatendidos), num(r.entrantessinrespuesta), num(r.respuestaprommin), num(r.reasignadosquitados),
     String(r.equipodia||r.equipo||'').trim(), num(r.transfenviados), num(r.transfateleventas), num(r.transfaotroequipo)]);
   const pick = (r,...k) => { for(const x of k) if(r[x]!=null) return num(r[x]); return null; };
   const pdia = pdRows.filter(r=>r.fecha!=null).map(r=>[isoFromCell(r.fecha), pick(r,'leads que entraron','leads ingresados'), pick(r,'asignados a lq','chats asignados'), pick(r,'chats gestionados (todas las etapas)','chats gestionados')]);
-  return fromConnector({archivo:'Reporte_Comercial_AGILONE', modificado:new Date().toISOString(), detalle:det, porDia:pdia});
+  return {detalle:det, porDia:pdia};
+}
+/* Lee todos los archivos (un Google Sheet por mes) y une los datos; si una fecha está en dos archivos, gana el más reciente de la lista */
+async function fromSheets(){
+  const parts = await Promise.all(SHEET_IDS.map(id=>fromSheet(id)));
+  const det = new Map(), pd = new Map();
+  parts.forEach(p=>{ p.detalle.forEach(r=>det.set(r[0]+'|'+r[1], r)); p.porDia.forEach(r=>pd.set(r[0], r)); });
+  return fromConnector({archivo: SHEET_IDS.length>1 ? SHEET_IDS.length+' archivos Reporte_Comercial_AGILONE' : 'Reporte_Comercial_AGILONE', modificado:new Date().toISOString(), detalle:[...det.values()], porDia:[...pd.values()]});
 }
 
 /* ===== Cálculos ===== */
@@ -563,9 +571,9 @@ function setData(d){
   renderAll();
 }
 async function refresh(){
-  if(!SHEET_ID) return;
+  if(!SHEET_IDS.length) return;
   $('btnRefresh').disabled=true; loader(true,'Leyendo Reporte_Comercial_AGILONE…'); setStatus('off','Actualizando…');
-  try{ const d = await fromSheet(); notice(''); setData(d); }
+  try{ const d = await fromSheets(); notice(''); setData(d); }
   catch(e){ setStatus('err','No se pudo actualizar'); notice(esc(e.message), true); }
   finally{ loader(false); $('btnRefresh').disabled=false; }
 }
@@ -581,7 +589,7 @@ async function enter(pwd, silent){
     if((await unlock(pwd, CHECK_ENC))!=='agilex-ok') throw 0;
   }catch(e){ if(!silent){ $('gateErr').textContent='Clave incorrecta. Verifícala e inténtalo de nuevo.'; $('pwd').select(); } try{sessionStorage.removeItem('gc_k');}catch(_){} return; }
   PWD = pwd; try{ sessionStorage.setItem('gc_k',pwd); }catch(e){}
-  try{ SHEET_ID = await unlock(pwd, SHEET_ENC); }catch(e){}
+  try{ const v = await unlock(pwd, SHEET_ENC); SHEET_IDS = v.trim().startsWith('[') ? JSON.parse(v) : [v]; }catch(e){}
   $('gate').hidden = true;
   refresh();
 }
@@ -594,7 +602,7 @@ $('fDesde').onchange = ()=>{ S.desde=$('fDesde').value; if(S.desde>S.hasta){ S.h
 $('fHasta').onchange = ()=>{ S.hasta=$('fHasta').value; if(S.hasta<S.desde){ S.desde=S.hasta; $('fDesde').value=S.desde; } renderAll(); };
 $('fEquipo').onchange = ()=>{ S.equipo=$('fEquipo').value; renderAll(); };
 $('quick').onclick = e=>{ const q=e.target.dataset.q; if(!q||!DATA) return; const all=dates(); const last=all[all.length-1];
-  if(q==='all'){ S.desde=all[0]; S.hasta=last; } else if(q==='7'){ S.desde=all.find(f=>f>=isoAdd(last,-6))||all[0]; S.hasta=last; } else { S.desde=S.hasta=last; }
+  if(q==='all'){ S.desde=all[0]; S.hasta=last; } else if(q==='mes'){ S.desde=all.find(f=>f.slice(0,7)===last.slice(0,7)); S.hasta=last; } else if(q==='7'){ S.desde=all.find(f=>f>=isoAdd(last,-6))||all[0]; S.hasta=last; } else { S.desde=S.hasta=last; }
   $('fDesde').value=S.desde; $('fHasta').value=S.hasta; renderAll(); if(q!=='all') e.target.classList.add('on'); };
 $('tabs').onclick = e=>{ const t=e.target.closest('.tab'); if(!t) return; S.tab=t.dataset.tab;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b===t));
