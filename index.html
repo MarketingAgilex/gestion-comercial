@@ -282,7 +282,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         </div>
         <div class="cq-grid">
           <div class="cq-side lq">
-            <div class="sh"><b>LQ · Calificación</b><span>Meta: 70 gestionados por asesora</span></div>
+            <div class="sh"><b>LQ · Calificación</b><span>Gestionados y asignados por asesora</span></div>
             <div class="cq-big"><div><div class="n num" id="cqLqAsig"></div><div class="t">Leads asignados</div></div><div><div class="n num" id="cqLqTV"></div><div class="t">Asignados a Televentas</div></div></div>
             <table id="cqLQ"></table>
           </div>
@@ -643,7 +643,7 @@ function renderCuadro(){
   const lqL = lq.filter(r=>r.rec>0||r.gest>0).sort((a,b)=>(isMetaLQ(b.asesor)-isMetaLQ(a.asesor))||b.gest-a.gest);
   $('cqLQ').innerHTML = `<thead><tr><th class="l">Asesora</th><th>Gestionados</th><th>Asignados a TV</th></tr></thead><tbody>`+
     (lqL.length?lqL.map(r=>{ const m=isMetaLQ(r.asesor); const ok=r.gest>=META;
-      return `<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill na">apoyo</span>':''}</td><td class="num"><div class="cbar"><strong>${fmt(r.gest)}</strong>${m?`<span class="pill ${ok?'ok':'bad'}" style="min-width:54px;justify-content:center">${ok?'✓ meta':'✗ '+(r.gest-META)}</span>`:'<span style="min-width:54px"></span>'}</div></td><td class="num"><strong>${fmt(r.tTV)}</strong></td></tr>`; }).join(''):'<tr><td colspan="3" class="empty">Sin actividad</td></tr>')+
+      return `<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill na">apoyo</span>':''}</td><td class="num"><strong>${fmt(r.gest)}</strong></td><td class="num"><strong>${fmt(r.tTV)}</strong></td></tr>`; }).join(''):'<tr><td colspan="3" class="empty">Sin actividad</td></tr>')+
     `<tr class="total"><td>Total LQ</td><td class="num">${fmt(lqGest)}</td><td class="num">${fmt(lqTV)} <span style="font-weight:600;color:var(--muted)">(${fmtP(pct(lqTV,lqAsig))})</span></td></tr></tbody>`;
   const tvL = tv.filter(r=>r.rec>0||r.ven>0||r.gest>0).sort((a,b)=>b.ven-a.ven||b.rec-a.rec);
   const maxRec = Math.max(1,...tvL.map(r=>r.rec));
