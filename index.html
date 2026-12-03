@@ -487,6 +487,8 @@ async function fromSheet(id){
 async function fromSheets(){
   const res = await Promise.allSettled(SHEET_IDS.map(id=>fromSheet(id)));
   const parts = res.filter(r=>r.status==='fulfilled').map(r=>r.value);
+  // Histórico guardado (días que ya no están en los archivos de Drive); los archivos de Drive tienen prioridad
+  try{ const t = await (await fetch('archivo/historico.enc?t='+Date.now(),{cache:'no-store'})).text(); const h = JSON.parse(await unlock(PWD, t.trim())); parts.unshift(h); }catch(e){}
   const fallidos = res.filter(r=>r.status==='rejected').length;
   if(!parts.length) throw res[0].reason;
   FALLIDOS = fallidos;
