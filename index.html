@@ -682,10 +682,11 @@ function renderCuadro(){
     `<tr class="total"><td>Total Televentas</td><td class="num">${fmt(tvRec)}</td><td class="num">${hayVentas?fmt(ven):'–'}</td><td class="num">${hayVentas?fmtP(pct(ven,tvRec)):'–'}</td></tr></tbody>`;
   const tvGest = sum(tv,'gest');
   const apoyoTV = tv.filter(r=>r.apoyo && aj.has(r.id));
+  const lqGestF = sum(lqAll,'gest');
   const st = [
     {l:'Leads asignados a LQ', s:'Leads nuevos que recibió LQ', v:lqAsig, c:'#393a70', p:null},
-    {l:'Gestionados por LQ', s:'Personas con las que habló LQ', v:lqGest, c:'#5558b0', p:[pct(lqGest,lqAsig),'de los asignados']},
-    {l:'Asignados a Televentas', s:'Transferidos por LQ', v:lqTV, c:'#e0a100', p:[pct(lqTV,lqGest),'de lo gestionado']},
+    {l:'Gestionados por LQ', s:apoyoTV.length?'Incluye el apoyo de Televentas':'Personas con las que habló LQ', v:lqGestF, c:'#5558b0', p:[pct(lqGestF,lqAsig),'de los asignados']},
+    {l:'Asignados a Televentas', s:'Transferidos por LQ', v:lqTV, c:'#e0a100', p:[pct(lqTV,lqGestF),'de lo gestionado']},
     {l:'Recibidos por Televentas', s:`${fmt(tvGest)} personas gestionadas`, v:tvRec, c:'#f2a600', p:[pct(tvRec,lqTV),'de lo asignado']},
     {l:'Ventas cerradas', s:'Cierre de Televentas', v:hayVentas?ven:null, c:'#1f9a55', p:hayVentas?[pct(ven,tvRec),'de lo recibido']:null}
   ];
@@ -696,10 +697,10 @@ function renderCuadro(){
   $('cqFun').innerHTML = `<h5>Embudo del día<span>Cada % compara con el paso anterior</span></h5>
     <div class="fn">${fnRows}</div>
     <div class="fn-total"><div class="t">Conversión a venta</div><div class="n num">${hayVentas?fmtP(pct(ven,lqTV)):'–'}</div><div class="d">${hayVentas?`${fmt(ven)} ventas de ${fmt(lqTV)} leads asignados a Televentas`:'Las ventas se cuentan desde el 1 dic'}</div></div>
-    ${lqGest>lqAsig?'<div class="fn-note">Lo gestionado por LQ puede superar lo asignado porque también incluye clientes de días anteriores que volvieron a escribir.</div>':''}
-    ${apoyoTV.length?`<div class="fn-note" style="color:var(--text-2)"><strong>Nota:</strong> ${apoyoTV.map(r=>`${esc(r.asesor)} (Televentas) apoyó a LQ este día; sus ${fmt(r.gest)} chats gestionados se suman a lo recibido por Televentas`).join('; ')}, porque son clientes con los que puede cerrar ventas. Por eso lo recibido supera lo asignado por LQ.</div>`:''}`;
+    ${lqGestF>lqAsig?'<div class="fn-note">Lo gestionado por LQ puede superar lo asignado porque también incluye clientes de días anteriores que volvieron a escribir.</div>':''}
+    ${apoyoTV.length?`<div class="fn-note" style="color:var(--text-2)"><strong>Nota:</strong> ${apoyoTV.map(r=>`${esc(r.asesor)} (Televentas) apoyó a LQ este día; sus ${fmt(r.gest)} chats gestionados cuentan en lo gestionado por LQ y en lo recibido por Televentas`).join('; ')}, porque son clientes con los que puede cerrar ventas. Por eso lo recibido supera lo asignado por LQ.</div>`:''}`;
   const leads = (DATA.porDia.find(p=>p.f===f)||{}).leads;
-  $('cqResumen').innerHTML = `Leads nuevos del día: <strong>${fmt(leads)}</strong> · Gestionados por LQ: <strong>${fmt(lqGest)}</strong> · Ventas: <strong>${hayVentas?fmt(venAll):'–'}</strong>${hayVentas&&lqGest?` · Cierre vs. gestionado por LQ: <strong>${fmtP(pct(venAll,lqGest))}</strong>`:''}`;
+  $('cqResumen').innerHTML = `Leads nuevos del día: <strong>${fmt(leads)}</strong> · Gestionados por LQ: <strong>${fmt(lqGestF)}</strong> · Ventas: <strong>${hayVentas?fmt(venAll):'–'}</strong>${hayVentas&&lqGestF?` · Cierre vs. gestionado por LQ: <strong>${fmtP(pct(venAll,lqGestF))}</strong>`:''}`;
 }
 function renderEjecutivo(){
   renderCuadro();
