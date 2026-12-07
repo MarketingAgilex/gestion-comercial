@@ -402,6 +402,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         <dt>No transferidos / % no transferido</dt><dd>Leads asignados − transferidos; el % se calcula sobre los leads asignados de cada asesora LQ y del total del área.</dd>
         <dt>Equipo</dt><dd>Si alguien de otro equipo recibe 5 o más leads nuevos del enrutador en un día, ese día sus cifras suman a LQ (apoyo), igual que en el reporte.</dd>
         <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
+        <dt>Leads manuales (LQ)</dt><dd>Leads que las asesoras LQ registran a mano en la pestaña “Leads manuales” (CEA, Senior, MX-USA-ECU). Se suman a lo gestionado por cada asesora, pero no a los leads asignados.</dd>
         <dt>Ventas cerradas</dt><dd>Contactos que pasaron a “Resultado de contacto = Venta realizada” ese día, una vez por cliente, desde el 1 de diciembre de 2026. Se asignan al asesor que cerró. % cierre = ventas ÷ chats asignados (equipos de cierre: Televentas y Retail).</dd>
         <dt>Fuente</dt><dd>Google Sheet <strong>Reporte_Comercial_AGILONE</strong> (historial de GHL), leído en vivo cada vez que se abre el tablero o se oprime <strong>Actualizar</strong>.</dd>
       </dl>
@@ -419,7 +420,7 @@ const C = {s1:'#5558b0', s2:'#f2a600', s3:'#00a88a', s4:'#ec4647', bad:'#c0392b'
 /* El identificador del Google Sheet va cifrado con la clave de acceso (AES-GCM, clave derivada con PBKDF2). */
 const CHECK_ENC = "hTcLDqqZfE7Q/hEQN8YfLQ==.JOe8zzow/tXRFA7y.zpLeff1IJcWQcbFsFS7lWAYHsweJqQ/61w==";
 const SHEET_ENC = "IwJfV964IzEtWUcAdOzmDw==.wlAmoavSKtSlMvBL.zX9ZW6xJTiGwDRfcCja6l7/j58HQyHMHJ27cgMf7tanDGTcNeDqgtnUiMOgb6YuheQDwntECj+dwOgtV5ooRZOY4e86s4PnNLgVCC6VfzdAqL4d8bxAPKXg5aSwr5UgSX7N/QIMzhPTwxO90hdD7";
-const HOJAS = {detalle:'Detalle asesor-día', asig:'Asignaciones', dia:'Por día'};
+const HOJAS = {detalle:'Detalle asesor-día', asig:'Asignaciones', dia:'Por día', manual:'Leads manuales'};
 
 /* ===== Utilidades ===== */
 const $ = id => document.getElementById(id);
@@ -449,7 +450,7 @@ const S = { desde:null, hasta:null, equipo:'', tab:'ejecutivo', dia:null, trAses
 function fromConnector(o){
   return {
     archivo:o.archivo, modificado:o.modificado, generado:o.generado,
-    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], base:r[3], equipo:String(r[13]||r[3]||'').split(' (')[0].trim(), apoyo:/\(apoyo/i.test(String(r[13]||'')), rec:r[4]||0, band:r[5]||0, gest:r[6]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0, ven:r[17]||0})),
+    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], base:r[3], equipo:String(r[13]||r[3]||'').split(' (')[0].trim(), apoyo:/\(apoyo/i.test(String(r[13]||'')), rec:r[4]||0, band:r[5]||0, gest:(r[6]||0)+(r[18]||0), man:r[18]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0, ven:r[17]||0})),
     porDia:(o.porDia||[]).map(r=>({f:r[0], leads:r[1], asig:r[2], gest:r[3]})),
     ajustes:o.ajustes||[]
   };
@@ -474,12 +475,28 @@ async function gviz(id, hoja){
   const lab = j.table.cols.map(c=>norm(c.label||c.id));
   return j.table.rows.map(r=>{ const o={}; (r.c||[]).forEach((c,i)=>{ o[lab[i]] = c ? c.v : null; }); return o; });
 }
+/* Leads manuales de LQ: pestaña "Leads manuales" (Asesora | CEA | SENIOR | MX - USA - ECU …). Se suman a lo gestionado, no a los leads asignados. */
+function aplicarManuales(det, manRows){
+  if(!manRows || !manRows.length) return;
+  const fechas = [...new Set(det.map(r=>r[0]))].sort(); const fDef = fechas[fechas.length-1];
+  manRows.forEach(m=>{
+    const keys = Object.keys(m); if(!keys.length) return;
+    const kNom = keys.find(k=>/asesor|nombre|manual/.test(k)) || keys[0];
+    const nombre = norm(m[kNom]); if(!nombre || nombre.startsWith('total')) return;
+    const fecha = m.fecha!=null ? isoFromCell(m.fecha) : fDef;
+    let tot = 0; keys.forEach(k=>{ if(k===kNom||k==='fecha') return; const v=Number(m[k]); if(!isNaN(v)&&m[k]!==null&&m[k]!=='') tot+=v; });
+    if(!tot) return;
+    const row = det.find(r=>r[0]===fecha && norm(r[2])===nombre) || det.find(r=>r[0]===fecha && norm(r[2]).startsWith(nombre.split(' ')[0]) && norm(r[2]).includes(nombre.split(' ').slice(-1)[0]));
+    if(row) row[18] = (row[18]||0) + tot;
+  });
+}
 async function fromSheet(id){
-  const [d, pdRows] = await Promise.all([gviz(id, HOJAS.detalle), gviz(id, HOJAS.dia).catch(()=>[])]);
+  const [d, pdRows, manRows] = await Promise.all([gviz(id, HOJAS.detalle), gviz(id, HOJAS.dia).catch(()=>[]), gviz(id, HOJAS.manual).catch(()=>[])]);
   const num = v => (v==null||v===''||isNaN(Number(v))) ? null : Number(v);
   const det = d.filter(r=>r.fecha!=null && r.asesor).map(r=>[isoFromCell(r.fecha), String(r.asesorid), String(r.asesor).trim(), String(r.equipo||'').trim(),
     num(r.asignadosrecibidos), num(r.enbandejadia), num(r.chatsgestionados), num(r.atencionpct), num(r.mensajesenviados), num(r.entrantesatendidos), num(r.entrantessinrespuesta), num(r.respuestaprommin), num(r.reasignadosquitados),
     String(r.equipodia||r.equipo||'').trim(), num(r.transfenviados), num(r.transfateleventas), num(r.transfaotroequipo), num(r.ventas)]);
+  aplicarManuales(det, manRows);
   const pick = (r,...k) => { for(const x of k) if(r[x]!=null) return num(r[x]); return null; };
   const pdia = pdRows.filter(r=>r.fecha!=null).map(r=>[isoFromCell(r.fecha), pick(r,'leads que entraron','leads ingresados'), pick(r,'asignados a lq','chats asignados'), pick(r,'chats gestionados (todas las etapas)','chats gestionados')]);
   return {detalle:det, porDia:pdia};
@@ -673,7 +690,7 @@ function renderCuadro(){
   const lqL = lq.filter(r=>r.rec>0||r.gest>0).sort((a,b)=>(isMetaLQ(b.asesor)-isMetaLQ(a.asesor))||b.gest-a.gest);
   $('cqLQ').innerHTML = `<thead><tr><th class="l">Asesora</th><th>Gestionados</th><th>Asignados a TV</th><th>% asignado</th></tr></thead><tbody>`+
     (lqL.length?lqL.map(r=>{ const m=isMetaLQ(r.asesor); const ok=r.gest>=META;
-      return `<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill na">apoyo</span>':''}</td><td class="num"><strong>${fmt(r.gest)}</strong></td><td class="num"><strong>${fmt(r.tTV)}</strong></td><td class="num">${fmtP(pct(r.tTV,r.gest))}</td></tr>`; }).join(''):'<tr><td colspan="4" class="empty">Sin actividad</td></tr>')+
+      return `<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill na">apoyo</span>':''}</td><td class="num"><strong>${fmt(r.gest)}</strong>${r.man?`<div style="font-size:11px;color:var(--muted);font-weight:500">incl. ${fmt(r.man)} manual${r.man===1?'':'es'}</div>`:''}</td><td class="num"><strong>${fmt(r.tTV)}</strong></td><td class="num">${fmtP(pct(r.tTV,r.gest))}</td></tr>`; }).join(''):'<tr><td colspan="4" class="empty">Sin actividad</td></tr>')+
     `<tr class="total"><td>Total LQ</td><td class="num">${fmt(lqGest)}</td><td class="num">${fmt(lqTV)}</td><td class="num">${fmtP(pct(lqTV,lqGest))}</td></tr></tbody>`;
   const tvL = tv.filter(r=>r.rec>0||r.ven>0||r.gest>0).sort((a,b)=>b.ven-a.ven||b.rec-a.rec);
   const maxRec = Math.max(1,...tvL.map(r=>r.rec));
