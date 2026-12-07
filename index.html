@@ -450,7 +450,8 @@ function fromConnector(o){
   return {
     archivo:o.archivo, modificado:o.modificado, generado:o.generado,
     detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], base:r[3], equipo:String(r[13]||r[3]||'').split(' (')[0].trim(), apoyo:/\(apoyo/i.test(String(r[13]||'')), rec:r[4]||0, band:r[5]||0, gest:r[6]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0, ven:r[17]||0})),
-    porDia:(o.porDia||[]).map(r=>({f:r[0], leads:r[1], asig:r[2], gest:r[3]}))
+    porDia:(o.porDia||[]).map(r=>({f:r[0], leads:r[1], asig:r[2], gest:r[3]})),
+    ajustes:o.ajustes||[]
   };
 }
 function isoFromCell(v){
@@ -494,7 +495,8 @@ async function fromSheets(){
   FALLIDOS = fallidos;
   const det = new Map(), pd = new Map();
   parts.forEach(p=>{ p.detalle.forEach(r=>det.set(r[0]+'|'+r[1], r)); p.porDia.forEach(r=>pd.set(r[0], r)); });
-  return fromConnector({archivo: SHEET_IDS.length>1 ? SHEET_IDS.length+' archivos Reporte_Comercial_AGILONE' : 'Reporte_Comercial_AGILONE', modificado:new Date().toISOString(), detalle:[...det.values()], porDia:[...pd.values()]});
+  const ajustes = parts.flatMap(p=>p.ajustes||[]);
+  return fromConnector({archivo: SHEET_IDS.length>1 ? SHEET_IDS.length+' archivos Reporte_Comercial_AGILONE' : 'Reporte_Comercial_AGILONE', modificado:new Date().toISOString(), detalle:[...det.values()], porDia:[...pd.values()], ajustes});
 }
 
 /* ===== Cálculos ===== */
@@ -658,9 +660,12 @@ function renderCuadro(){
   $('cqPrev').disabled = all.indexOf(f)<=0; $('cqNext').disabled = all.indexOf(f)>=all.length-1;
   $('cqFecha').textContent = (s=>s.charAt(0).toUpperCase()+s.slice(1))(dLong(f));
   const R = DATA.detalle.filter(r=>r.f===f);
-  const lq = R.filter(r=>r.equipo==='LQ'), tv = R.filter(r=>r.equipo==='Televentas');
+  const aj = new Set((DATA.ajustes||[]).filter(a=>a.f===f && a.mostrarEn==='Televentas').map(a=>a.id));
+  const lqAll = R.filter(r=>r.equipo==='LQ');
+  const lq = lqAll.filter(r=>!aj.has(r.id));
+  const tv = R.filter(r=>r.equipo==='Televentas').concat(lqAll.filter(r=>aj.has(r.id)).map(r=>Object.assign({},r,{rec:r.gest, apoyo:true})));
   const sum=(a,k)=>a.reduce((s,r)=>s+(r[k]||0),0);
-  const lqAsig=sum(lq,'rec'), lqGest=sum(lq,'gest'), lqTV=sum(lq,'tTV'), tvRec=sum(tv,'rec'), ven=sum(tv,'ven'), venAll=sum(R,'ven');
+  const lqAsig=sum(lqAll,'rec'), lqGest=sum(lq,'gest'), lqTV=sum(lq,'tTV'), tvRec=sum(tv,'rec'), ven=sum(tv,'ven'), venAll=sum(R,'ven');
   const hayVentas = f>=VENTAS_DESDE;
   $('cqLqAsig').textContent=fmt(lqAsig); $('cqLqTV').textContent=fmt(lqTV);
   $('cqTvRec').textContent=fmt(tvRec); $('cqTvVen').textContent=hayVentas?fmt(ven):'–';
@@ -673,7 +678,7 @@ function renderCuadro(){
   const tvL = tv.filter(r=>r.rec>0||r.ven>0||r.gest>0).sort((a,b)=>b.ven-a.ven||b.rec-a.rec);
   const maxRec = Math.max(1,...tvL.map(r=>r.rec));
   $('cqTV').innerHTML = `<thead><tr><th class="l">Asesor</th><th>Asignaciones recibidas</th><th>Ventas</th><th>% cierre</th></tr></thead><tbody>`+
-    (tvL.length?tvL.map(r=>`<tr><td>${esc(r.asesor)}</td><td class="num"><div class="cbar"><strong>${fmt(r.rec)}</strong>${bar(r.rec,maxRec,'#f2a600')}</div></td><td class="num"><div class="cbar"><strong>${hayVentas?fmt(r.ven):'–'}</strong>${hayVentas?bar(r.ven,maxRec,'#22a05a'):''}</div></td><td class="num">${hayVentas?fmtP(pct(r.ven,r.rec)):'–'}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Sin actividad</td></tr>')+
+    (tvL.length?tvL.map(r=>`<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill lq" title="Ese día apoyó a LQ; sus gestionados se cuentan como asignaciones recibidas">apoyo LQ</span>':''}</td><td class="num"><div class="cbar"><strong>${fmt(r.rec)}</strong>${bar(r.rec,maxRec,'#f2a600')}</div></td><td class="num"><div class="cbar"><strong>${hayVentas?fmt(r.ven):'–'}</strong>${hayVentas?bar(r.ven,maxRec,'#22a05a'):''}</div></td><td class="num">${hayVentas?fmtP(pct(r.ven,r.rec)):'–'}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Sin actividad</td></tr>')+
     `<tr class="total"><td>Total Televentas</td><td class="num">${fmt(tvRec)}</td><td class="num">${hayVentas?fmt(ven):'–'}</td><td class="num">${hayVentas?fmtP(pct(ven,tvRec)):'–'}</td></tr></tbody>`;
   const tvGest = sum(tv,'gest');
   const st = [
