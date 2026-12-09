@@ -429,7 +429,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
 /* ===== Configuración ===== */
 const META = 70;
 /* Asesoras que ya no están en el equipo: se conserva su histórico pero no se muestra el nombre */
-const EX_ASESORAS = {'brillit pineros':'Ex asesora LQ'};
+const EX_ASESORAS = {'brillit pineros':'Ex asesora LQ', 'claudia buitrago':'Ex asesora Televentas'};
 const alias = n => EX_ASESORAS[norm(n)] || n;
 const META_LQ = ['Ex asesora LQ','Paula Farfan','Angela Aparicio','Paula Cubillos'];
 const COLORS = ['#5558b0','#f2a600','#00a88a','#ec4647'];
@@ -728,7 +728,7 @@ function renderCuadro(){
     (lqL.length?lqL.map(r=>{ const m=isMetaLQ(r.asesor); const ok=r.gest>=META;
       return `<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill na">apoyo</span>':''}</td><td class="num"><strong>${fmt(r.gest)}</strong></td><td class="num"><strong>${fmt(r.tTV)}</strong></td><td class="num">${fmtP(pct(r.tTV,r.gest))}</td></tr>`; }).join(''):'<tr><td colspan="4" class="empty">Sin actividad</td></tr>')+
     `<tr class="total"><td>Total LQ</td><td class="num">${fmt(lqGest)}</td><td class="num">${fmt(lqTV)}</td><td class="num">${fmtP(pct(lqTV,lqGest))}</td></tr></tbody>`;
-  const tvL = tv.filter(r=>r.rec>0||r.ven>0||r.gest>0).sort((a,b)=>b.ven-a.ven||b.rec-a.rec);
+  const tvL = tv.filter(r=>(r.rec>0||r.ven>0||r.gest>0) && !(Object.values(EX_ASESORAS).includes(r.asesor) && !r.rec && !r.ven)).sort((a,b)=>b.ven-a.ven||b.rec-a.rec);
   const maxRec = Math.max(1,...tvL.map(r=>r.rec));
   $('cqTV').innerHTML = `<thead><tr><th class="l">Asesor</th><th>Asignaciones recibidas</th><th>Ventas</th><th>% cierre</th></tr></thead><tbody>`+
     (tvL.length?tvL.map(r=>`<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill lq" title="Ese día apoyó a LQ; sus gestionados se cuentan como asignaciones recibidas">apoyo LQ</span>':''}</td><td class="num"><div class="cbar"><strong>${fmt(r.rec)}</strong>${bar(r.rec,maxRec,'#f2a600')}</div></td><td class="num"><div class="cbar"><strong>${hayVentas?fmt(r.ven):'–'}</strong>${hayVentas?bar(r.ven,maxRec,'#22a05a'):''}</div></td><td class="num">${hayVentas?fmtP(pct(r.ven,r.rec)):'–'}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Sin actividad</td></tr>')+
