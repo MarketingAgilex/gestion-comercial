@@ -415,7 +415,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         <dt>No transferidos / % no transferido</dt><dd>Leads asignados − transferidos; el % se calcula sobre los leads asignados de cada asesora LQ y del total del área.</dd>
         <dt>Equipo</dt><dd>Si alguien de otro equipo recibe 5 o más leads nuevos del enrutador en un día, ese día sus cifras suman a LQ (apoyo), igual que en el reporte.</dd>
         <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
-        <dt>Leads manuales (LQ)</dt><dd>Leads que las asesoras LQ registran a mano en la pestaña “Leads manuales” (CEA, Senior, MX-USA-ECU). Se suman a lo gestionado por cada asesora, pero no a los leads asignados.</dd>
+        <dt>Leads manuales (LQ)</dt><dd>Leads que las asesoras LQ registran a mano en la pestaña “Leads manuales” (CEA, Senior, MX-USA-ECU). Se suman a lo asignado a Televentas por cada asesora (y a su % asignado), no a lo gestionado ni a los leads asignados.</dd>
         <dt>Motivos de no calificación</dt><dd>Contactos de asesoras LQ con un motivo de no calificado y estado distinto de “Calificado”, según la fecha de la calificación (pestaña “Calificación detalle”).</dd>
         <dt>Ventas cerradas</dt><dd>Contactos que pasaron a “Resultado de contacto = Venta realizada” ese día, una vez por cliente, desde el 1 de diciembre de 2026. Se asignan al asesor que cerró. % cierre = ventas ÷ chats asignados (equipos de cierre: Televentas y Retail).</dd>
         <dt>Fuente</dt><dd>Google Sheet <strong>Reporte_Comercial_AGILONE</strong> (historial de GHL), leído en vivo cada vez que se abre el tablero o se oprime <strong>Actualizar</strong>.</dd>
@@ -467,7 +467,7 @@ const S = { desde:null, hasta:null, equipo:'', tab:'ejecutivo', dia:null, trAses
 function fromConnector(o){
   return {
     archivo:o.archivo, modificado:o.modificado, generado:o.generado,
-    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:alias(r[2]), base:r[3], equipo:String(r[13]||r[3]||'').split(' (')[0].trim(), apoyo:/\(apoyo/i.test(String(r[13]||'')), rec:r[4]||0, band:r[5]||0, gest:(r[6]||0)+(r[18]||0), man:r[18]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0, ven:r[17]||0})),
+    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:alias(r[2]), base:r[3], equipo:String(r[13]||r[3]||'').split(' (')[0].trim(), apoyo:/\(apoyo/i.test(String(r[13]||'')), rec:r[4]||0, band:r[5]||0, gest:r[6]||0, man:r[18]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:(r[14]||0)+(r[18]||0), tTV:(r[15]||0)+(r[18]||0), tOt:r[16]||0, ven:r[17]||0})),
     porDia:(o.porDia||[]).map(r=>({f:r[0], leads:r[1], asig:r[2], gest:r[3]})),
     ajustes:o.ajustes||[],
     motivos:(o.motivos||[]).map(x=>({f:x[0], motivo:x[1], n:x[2]}))
@@ -495,7 +495,7 @@ async function gviz(id, hoja, raw){
   return j.table.rows.map(r=>{ const o={}; (r.c||[]).forEach((c,i)=>{ o[lab[i]] = c ? c.v : null; }); return o; });
 }
 /* Leads manuales de LQ: pestaña "Leads manuales" (tabla Leads manuales | CEA | SENIOR | MX - USA - ECU, en cualquier lugar de la hoja).
-   Se suman a lo gestionado por cada asesora, no a los leads asignados. */
+   Se suman a lo asignado a Televentas por cada asesora. */
 async function leerManuales(id){
   for(const h of ['Leads manuales','Leads Manuales','LEADS MANUALES']){ try{ const g = await gviz(id, h, true); if(g && g.length) return g; }catch(e){} }
   return [];
@@ -726,7 +726,7 @@ function renderCuadro(){
   const lqL = lq.filter(r=>(r.rec>0||r.gest>0) && !(Object.values(EX_ASESORAS).includes(r.asesor) && !r.gest)).sort((a,b)=>(isMetaLQ(b.asesor)-isMetaLQ(a.asesor))||b.gest-a.gest);
   $('cqLQ').innerHTML = `<thead><tr><th class="l">Asesora</th><th>Gestionados</th><th>Asignados a TV</th><th>% asignado</th></tr></thead><tbody>`+
     (lqL.length?lqL.map(r=>{ const m=isMetaLQ(r.asesor); const ok=r.gest>=META;
-      return `<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill na">apoyo</span>':''}</td><td class="num"><strong>${fmt(r.gest)}</strong>${r.man?`<div style="font-size:11px;color:var(--muted);font-weight:500">incl. ${fmt(r.man)} manual${r.man===1?'':'es'}</div>`:''}</td><td class="num"><strong>${fmt(r.tTV)}</strong></td><td class="num">${fmtP(pct(r.tTV,r.gest))}</td></tr>`; }).join(''):'<tr><td colspan="4" class="empty">Sin actividad</td></tr>')+
+      return `<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill na">apoyo</span>':''}</td><td class="num"><strong>${fmt(r.gest)}</strong></td><td class="num"><strong>${fmt(r.tTV)}</strong></td><td class="num">${fmtP(pct(r.tTV,r.gest))}</td></tr>`; }).join(''):'<tr><td colspan="4" class="empty">Sin actividad</td></tr>')+
     `<tr class="total"><td>Total LQ</td><td class="num">${fmt(lqGest)}</td><td class="num">${fmt(lqTV)}</td><td class="num">${fmtP(pct(lqTV,lqGest))}</td></tr></tbody>`;
   const tvL = tv.filter(r=>r.rec>0||r.ven>0||r.gest>0).sort((a,b)=>b.ven-a.ven||b.rec-a.rec);
   const maxRec = Math.max(1,...tvL.map(r=>r.rec));
