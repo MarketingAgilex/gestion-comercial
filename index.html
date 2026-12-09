@@ -158,6 +158,18 @@ tr.sub td{font-weight:700;background:#fbfbfd}
 .cbar{display:flex;align-items:center;gap:8px;justify-content:flex-end}
 .cbar .tr{width:64px;height:7px;border-radius:4px;background:var(--grid);overflow:hidden}
 .cbar .tr b{display:block;height:100%;border-radius:4px}
+.cq-mot{margin-top:18px;border:1px solid var(--border);border-radius:14px;padding:14px 16px}
+.cq-mot h5{margin:0 0 10px;font-family:Montserrat,sans-serif;font-size:14.5px;color:var(--navy-dd);font-weight:800;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.cq-mot h5 span{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-weight:600}
+.cq-mot h5 b{font-family:Montserrat,sans-serif;color:var(--navy);font-size:15px}
+.mot-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}
+.mot{display:grid;grid-template-columns:150px 1fr 34px 52px;align-items:center;gap:10px;font-size:13px}
+.mot .nm{font-weight:600;color:var(--text)}
+.mot .tk{height:10px;background:var(--grid);border-radius:6px;overflow:hidden}
+.mot .tk b{display:block;height:100%;background:#393a70;border-radius:6px}
+.mot .n{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.mot .p{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+@media (max-width:900px){.mot-grid{grid-template-columns:1fr}}
 .cq-fun{margin-top:18px;border:1px solid var(--border);border-radius:14px;padding:14px 16px 12px;display:grid;grid-template-columns:1fr 200px;gap:16px;align-items:center}
 .cq-fun h5{grid-column:1/-1;margin:0;font-family:Montserrat,sans-serif;font-size:14.5px;color:var(--navy-dd);font-weight:800;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .cq-fun h5 span{font-family:Inter,sans-serif;font-size:12px;color:var(--muted);font-weight:600}
@@ -314,6 +326,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
             <table id="cqTV"></table>
           </div>
         </div>
+        <div class="cq-mot" id="cqMot" hidden></div>
         <div class="cq-fun" id="cqFun"></div>
         <div class="cq-foot"><span id="cqResumen"></span><span>Fuente: Reporte_Comercial_AGILONE (GHL)</span></div>
       </div>
@@ -352,7 +365,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
 
     <!-- META -->
     <section class="panel" id="p-meta" hidden>
-      <div class="section-title" style="margin-top:18px"><h3>Cumplimiento de la meta diaria · 70 contactos</h3><span>Brillit Piñeros · Paula Farfán · Angela Aparicio · Paula Cubillos</span></div>
+      <div class="section-title" style="margin-top:18px"><h3>Cumplimiento de la meta diaria · 70 contactos</h3><span>Paula Farfán · Angela Aparicio · Paula Cubillos</span></div>
       <div class="grid g4" id="metaCards"></div>
       <div class="section-title"><h3>Mapa de cumplimiento diario</h3><span>
         <span class="pill ok">≥ 70 cumple</span> <span class="pill warn">50–69</span> <span class="pill bad">&lt; 50</span> <span class="pill na">– sin actividad</span></span></div>
@@ -396,13 +409,14 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         <dt>Gestionados (de la bandeja)</dt><dd>Chats de su bandeja a los que el asesor respondió ese día: chats ingresados × % de bandeja atendida.</dd>
         <dt>Sin gestionar</dt><dd>Chats ingresados − gestionados de la bandeja.</dd>
         <dt>Contactos gestionados</dt><dd>Personas distintas a las que el asesor les escribió al menos un mensaje humano en el día (sin workflow ni IA). Es el indicador de la meta de 70 del equipo LQ y puede incluir contactos de días anteriores.</dd>
-        <dt>Meta LQ</dt><dd>70 contactos gestionados por día para Brillit Piñeros, Paula Farfán, Angela Aparicio y Paula Cubillos. Se evalúa solo en los días en que la asesora habló con al menos un cliente (los domingos y festivos sin gestión no cuentan).</dd>
+        <dt>Meta LQ</dt><dd>70 contactos gestionados por día para Paula Farfán, Angela Aparicio y Paula Cubillos. Se evalúa solo en los días en que la asesora habló con al menos un cliente (los domingos y festivos sin gestión no cuentan).</dd>
         <dt>Asignados</dt><dd>LQ: leads nuevos que le llegaron (no tenían dueño). Equipos de cierre: chats que LQ les transfirió por primera vez más los leads que les llegaron directo. No incluye reasignaciones.</dd>
         <dt>Transferidos</dt><dd>Chats que una asesora LQ pasó a otro equipo (Televentas, Retail u otro), por el enrutador o a mano. Cuenta solo la primera vez de cada chat.</dd>
         <dt>No transferidos / % no transferido</dt><dd>Leads asignados − transferidos; el % se calcula sobre los leads asignados de cada asesora LQ y del total del área.</dd>
         <dt>Equipo</dt><dd>Si alguien de otro equipo recibe 5 o más leads nuevos del enrutador en un día, ese día sus cifras suman a LQ (apoyo), igual que en el reporte.</dd>
         <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
         <dt>Leads manuales (LQ)</dt><dd>Leads que las asesoras LQ registran a mano en la pestaña “Leads manuales” (CEA, Senior, MX-USA-ECU). Se suman a lo gestionado por cada asesora, pero no a los leads asignados.</dd>
+        <dt>Motivos de no calificación</dt><dd>Contactos de asesoras LQ con un motivo de no calificado y estado distinto de “Calificado”, según la fecha de la calificación (pestaña “Calificación detalle”).</dd>
         <dt>Ventas cerradas</dt><dd>Contactos que pasaron a “Resultado de contacto = Venta realizada” ese día, una vez por cliente, desde el 1 de diciembre de 2026. Se asignan al asesor que cerró. % cierre = ventas ÷ chats asignados (equipos de cierre: Televentas y Retail).</dd>
         <dt>Fuente</dt><dd>Google Sheet <strong>Reporte_Comercial_AGILONE</strong> (historial de GHL), leído en vivo cada vez que se abre el tablero o se oprime <strong>Actualizar</strong>.</dd>
       </dl>
@@ -414,7 +428,10 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
 <script>
 /* ===== Configuración ===== */
 const META = 70;
-const META_LQ = ['Brillit Piñeros','Paula Farfan','Angela Aparicio','Paula Cubillos'];
+/* Asesoras que ya no están en el equipo: se conserva su histórico pero no se muestra el nombre */
+const EX_ASESORAS = {'brillit pineros':'Ex asesora LQ'};
+const alias = n => EX_ASESORAS[norm(n)] || n;
+const META_LQ = ['Ex asesora LQ','Paula Farfan','Angela Aparicio','Paula Cubillos'];
 const COLORS = ['#5558b0','#f2a600','#00a88a','#ec4647'];
 const C = {s1:'#5558b0', s2:'#f2a600', s3:'#00a88a', s4:'#ec4647', bad:'#c0392b', grid:'#eef0f5', text:'#4b4d6b', muted:'#80849e'};
 /* El identificador del Google Sheet va cifrado con la clave de acceso (AES-GCM, clave derivada con PBKDF2). */
@@ -450,9 +467,10 @@ const S = { desde:null, hasta:null, equipo:'', tab:'ejecutivo', dia:null, trAses
 function fromConnector(o){
   return {
     archivo:o.archivo, modificado:o.modificado, generado:o.generado,
-    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:r[2], base:r[3], equipo:String(r[13]||r[3]||'').split(' (')[0].trim(), apoyo:/\(apoyo/i.test(String(r[13]||'')), rec:r[4]||0, band:r[5]||0, gest:(r[6]||0)+(r[18]||0), man:r[18]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0, ven:r[17]||0})),
+    detalle:(o.detalle||[]).map(r=>({f:r[0], id:r[1], asesor:alias(r[2]), base:r[3], equipo:String(r[13]||r[3]||'').split(' (')[0].trim(), apoyo:/\(apoyo/i.test(String(r[13]||'')), rec:r[4]||0, band:r[5]||0, gest:(r[6]||0)+(r[18]||0), man:r[18]||0, atPct:r[7]||0, msj:r[8]||0, entAt:r[9]||0, entSR:r[10]||0, resp:r[11], quit:r[12]||0, tE:r[14]||0, tTV:r[15]||0, tOt:r[16]||0, ven:r[17]||0})),
     porDia:(o.porDia||[]).map(r=>({f:r[0], leads:r[1], asig:r[2], gest:r[3]})),
-    ajustes:o.ajustes||[]
+    ajustes:o.ajustes||[],
+    motivos:(o.motivos||[]).map(x=>({f:x[0], motivo:x[1], n:x[2]}))
   };
 }
 function isoFromCell(v){
@@ -463,8 +481,8 @@ function isoFromCell(v){
   return String(v).slice(0,10);
 }
 /* Lee una pestaña del Google Sheet (consulta en vivo, sin publicar) */
-async function gviz(id, hoja){
-  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(hoja)}&t=${Date.now()}`;
+async function gviz(id, hoja, raw){
+  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&headers=${raw?0:1}&sheet=${encodeURIComponent(hoja)}&t=${Date.now()}`;
   let txt;
   try{ const r = await fetch(url,{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); txt = await r.text(); }
   catch(e){ throw new Error('No se pudo abrir el Google Sheet. Verifica que esté compartido como “Cualquier persona con el enlace · Lector”.'); }
@@ -472,26 +490,42 @@ async function gviz(id, hoja){
   if(a<0) throw new Error('El Google Sheet no está compartido con enlace.');
   const j = JSON.parse(txt.slice(a,b+1));
   if(j.status==='error') throw new Error(`No se encontró la pestaña “${hoja}”.`);
+  if(raw) return j.table.rows.map(r=>(r.c||[]).map(c=>c?(c.v??c.f??null):null));
   const lab = j.table.cols.map(c=>norm(c.label||c.id));
   return j.table.rows.map(r=>{ const o={}; (r.c||[]).forEach((c,i)=>{ o[lab[i]] = c ? c.v : null; }); return o; });
 }
-/* Leads manuales de LQ: pestaña "Leads manuales" (Asesora | CEA | SENIOR | MX - USA - ECU …). Se suman a lo gestionado, no a los leads asignados. */
-function aplicarManuales(det, manRows){
-  if(!manRows || !manRows.length) return;
+/* Leads manuales de LQ: pestaña "Leads manuales" (tabla Leads manuales | CEA | SENIOR | MX - USA - ECU, en cualquier lugar de la hoja).
+   Se suman a lo gestionado por cada asesora, no a los leads asignados. */
+async function leerManuales(id){
+  for(const h of ['Leads manuales','Leads Manuales','LEADS MANUALES']){ try{ const g = await gviz(id, h, true); if(g && g.length) return g; }catch(e){} }
+  return [];
+}
+function aplicarManuales(det, grid){
+  if(!grid || !grid.length) return;
   const fechas = [...new Set(det.map(r=>r[0]))].sort(); const fDef = fechas[fechas.length-1];
-  manRows.forEach(m=>{
-    const keys = Object.keys(m); if(!keys.length) return;
-    const kNom = keys.find(k=>/asesor|nombre|manual/.test(k)) || keys[0];
-    const nombre = norm(m[kNom]); if(!nombre || nombre.startsWith('total')) return;
-    const fecha = m.fecha!=null ? isoFromCell(m.fecha) : fDef;
-    let tot = 0; keys.forEach(k=>{ if(k===kNom||k==='fecha') return; const v=Number(m[k]); if(!isNaN(v)&&m[k]!==null&&m[k]!=='') tot+=v; });
-    if(!tot) return;
-    const row = det.find(r=>r[0]===fecha && norm(r[2])===nombre) || det.find(r=>r[0]===fecha && norm(r[2]).startsWith(nombre.split(' ')[0]) && norm(r[2]).includes(nombre.split(' ').slice(-1)[0]));
-    if(row) row[18] = (row[18]||0) + tot;
-  });
+  let hr=-1, nc=-1;
+  grid.forEach((row,ri)=>{ if(hr<0) row.forEach((v,ci)=>{ const t=norm(v); if(hr<0 && (t==='leads manuales'||t==='manual agilone'||t==='asesora'||t==='asesor')){ hr=ri; nc=ci; } }); });
+  if(hr<0) return;
+  for(let ri=hr+1; ri<grid.length; ri++){
+    const row = grid[ri]; const nombre = norm(row[nc]);
+    if(!nombre) continue; if(nombre.startsWith('total')) break;
+    let tot=0; for(let ci=nc+1; ci<row.length; ci++){ const v=Number(row[ci]); if(row[ci]!==null && row[ci]!=='' && !isNaN(v)) tot+=v; }
+    if(!tot) continue;
+    const r = det.find(x=>x[0]===fDef && norm(x[2])===nombre) || det.find(x=>x[0]===fDef && norm(x[2]).split(' ')[0]===nombre.split(' ')[0] && norm(x[2]).includes(nombre.split(' ').slice(-1)[0]));
+    if(r) r[18] = (r[18]||0) + tot;
+  }
+}
+/* Motivos de no calificación de LQ (pestaña "Calificación detalle"): contactos de asesoras LQ con motivo y estado distinto de Calificado, por fecha de calificación */
+function contarMotivos(rows){
+  const m = {};
+  rows.forEach(r=>{ const mot = String(r['motivo no calificado']??'').trim(); if(!mot) return;
+    if(String(r.equipo||'').trim()!=='LQ') return; if(norm(r['estado lq'])==='calificado') return;
+    const f = isoFromCell(r['fecha de la calificacion']); if(!/^\d{4}-\d{2}-\d{2}$/.test(f)) return;
+    const k=f+'|'+mot; m[k]=(m[k]||0)+1; });
+  return Object.entries(m).map(([k,n])=>{ const [f,mot]=k.split('|'); return [f,mot,n]; });
 }
 async function fromSheet(id){
-  const [d, pdRows, manRows] = await Promise.all([gviz(id, HOJAS.detalle), gviz(id, HOJAS.dia).catch(()=>[]), gviz(id, HOJAS.manual).catch(()=>[])]);
+  const [d, pdRows, manRows, calRows] = await Promise.all([gviz(id, HOJAS.detalle), gviz(id, HOJAS.dia).catch(()=>[]), leerManuales(id), gviz(id, 'Calificación detalle').catch(()=>[])]);
   const num = v => (v==null||v===''||isNaN(Number(v))) ? null : Number(v);
   const det = d.filter(r=>r.fecha!=null && r.asesor).map(r=>[isoFromCell(r.fecha), String(r.asesorid), String(r.asesor).trim(), String(r.equipo||'').trim(),
     num(r.asignadosrecibidos), num(r.enbandejadia), num(r.chatsgestionados), num(r.atencionpct), num(r.mensajesenviados), num(r.entrantesatendidos), num(r.entrantessinrespuesta), num(r.respuestaprommin), num(r.reasignadosquitados),
@@ -499,7 +533,7 @@ async function fromSheet(id){
   aplicarManuales(det, manRows);
   const pick = (r,...k) => { for(const x of k) if(r[x]!=null) return num(r[x]); return null; };
   const pdia = pdRows.filter(r=>r.fecha!=null).map(r=>[isoFromCell(r.fecha), pick(r,'leads que entraron','leads ingresados'), pick(r,'asignados a lq','chats asignados'), pick(r,'chats gestionados (todas las etapas)','chats gestionados')]);
-  return {detalle:det, porDia:pdia};
+  return {detalle:det, porDia:pdia, motivos:contarMotivos(calRows)};
 }
 /* Lee todos los archivos (un Google Sheet por mes) y une los datos; si una fecha está en dos archivos, gana el más reciente de la lista */
 async function fromSheets(){
@@ -513,7 +547,9 @@ async function fromSheets(){
   const det = new Map(), pd = new Map();
   parts.forEach(p=>{ p.detalle.forEach(r=>det.set(r[0]+'|'+r[1], r)); p.porDia.forEach(r=>pd.set(r[0], r)); });
   const ajustes = parts.flatMap(p=>p.ajustes||[]);
-  return fromConnector({archivo: SHEET_IDS.length>1 ? SHEET_IDS.length+' archivos Reporte_Comercial_AGILONE' : 'Reporte_Comercial_AGILONE', modificado:new Date().toISOString(), detalle:[...det.values()], porDia:[...pd.values()], ajustes});
+  const mot = new Map(); parts.forEach(p=>{ const fs=new Set((p.motivos||[]).map(x=>x[0])); fs.forEach(f=>mot.set(f,[])); (p.motivos||[]).forEach(x=>mot.get(x[0]).push(x)); });
+  const motivos = [...mot.values()].flat();
+  return fromConnector({archivo: SHEET_IDS.length>1 ? SHEET_IDS.length+' archivos Reporte_Comercial_AGILONE' : 'Reporte_Comercial_AGILONE', modificado:new Date().toISOString(), detalle:[...det.values()], porDia:[...pd.values()], ajustes, motivos});
 }
 
 /* ===== Cálculos ===== */
@@ -687,7 +723,7 @@ function renderCuadro(){
   $('cqLqAsig').textContent=fmt(lqAsig); $('cqLqTV').textContent=fmt(lqTV);
   $('cqTvRec').textContent=fmt(tvRec); $('cqTvVen').textContent=hayVentas?fmt(ven):'–';
   const bar=(v,max,color)=>`<span class="tr"><b style="width:${max?Math.min(v/max*100,100):0}%;background:${color}"></b></span>`;
-  const lqL = lq.filter(r=>r.rec>0||r.gest>0).sort((a,b)=>(isMetaLQ(b.asesor)-isMetaLQ(a.asesor))||b.gest-a.gest);
+  const lqL = lq.filter(r=>(r.rec>0||r.gest>0) && !(Object.values(EX_ASESORAS).includes(r.asesor) && !r.gest)).sort((a,b)=>(isMetaLQ(b.asesor)-isMetaLQ(a.asesor))||b.gest-a.gest);
   $('cqLQ').innerHTML = `<thead><tr><th class="l">Asesora</th><th>Gestionados</th><th>Asignados a TV</th><th>% asignado</th></tr></thead><tbody>`+
     (lqL.length?lqL.map(r=>{ const m=isMetaLQ(r.asesor); const ok=r.gest>=META;
       return `<tr><td>${esc(r.asesor)}${r.apoyo?' <span class="pill na">apoyo</span>':''}</td><td class="num"><strong>${fmt(r.gest)}</strong>${r.man?`<div style="font-size:11px;color:var(--muted);font-weight:500">incl. ${fmt(r.man)} manual${r.man===1?'':'es'}</div>`:''}</td><td class="num"><strong>${fmt(r.tTV)}</strong></td><td class="num">${fmtP(pct(r.tTV,r.gest))}</td></tr>`; }).join(''):'<tr><td colspan="4" class="empty">Sin actividad</td></tr>')+
@@ -716,6 +752,11 @@ function renderCuadro(){
     <div class="fn-total"><div class="t">Conversión a venta</div><div class="n num">${hayVentas?fmtP(pct(ven,lqTV)):'–'}</div><div class="d">${hayVentas?`${fmt(ven)} ventas de ${fmt(lqTV)} leads asignados a Televentas`:'Las ventas se cuentan desde el 1 dic'}</div></div>
     ${lqGestF>lqAsig?'<div class="fn-note">Lo gestionado por LQ puede superar lo asignado porque también incluye clientes de días anteriores que volvieron a escribir.</div>':''}
     ${apoyoTV.length?`<div class="fn-note" style="color:var(--text-2)"><strong>Nota:</strong> ${apoyoTV.map(r=>`${esc(r.asesor)} (Televentas) apoyó a LQ este día; sus ${fmt(r.gest)} chats gestionados cuentan en lo gestionado por LQ y en lo recibido por Televentas`).join('; ')}, porque son clientes con los que puede cerrar ventas. Por eso lo recibido supera lo asignado por LQ.</div>`:''}`;
+  const mots = (DATA.motivos||[]).filter(x=>x.f===f).sort((a,b)=>b.n-a.n);
+  const totMot = mots.reduce((s,x)=>s+x.n,0), maxMot = Math.max(1,...mots.map(x=>x.n));
+  $('cqMot').hidden = !mots.length;
+  $('cqMot').innerHTML = mots.length ? `<h5>Motivos de no calificación · LQ<span>Contactos que LQ no calificó, por motivo · <b>${fmt(totMot)}</b> en total</span></h5>
+    <div class="mot-grid">${mots.map(x=>`<div class="mot"><span class="nm">${esc(x.motivo)}</span><span class="tk"><b style="width:${x.n/maxMot*100}%"></b></span><span class="n">${fmt(x.n)}</span><span class="p">${fmtP(pct(x.n,totMot))}</span></div>`).join('')}</div>` : '';
   const leads = (DATA.porDia.find(p=>p.f===f)||{}).leads;
   $('cqResumen').innerHTML = `Leads nuevos del día: <strong>${fmt(leads)}</strong> · Gestionados por LQ: <strong>${fmt(lqGestF)}</strong> · Ventas: <strong>${hayVentas?fmt(venAll):'–'}</strong>${hayVentas&&lqGestF?` · Cierre vs. gestionado por LQ: <strong>${fmtP(pct(venAll,lqGestF))}</strong>`:''}`;
 }
