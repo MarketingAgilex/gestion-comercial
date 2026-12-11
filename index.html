@@ -474,13 +474,13 @@ function fromConnector(o){
   });
 }
 /* Ajustes manuales por día (guardados en el histórico cifrado):
-   moverTV: lo asignado a TV (y manuales) de un asesor pasa a otro; ocultar: no se muestra en el cuadro diario */
+   moverTV: lo asignado a TV (y manuales) de un asesor pasa a otro; unir: además pasa lo gestionado; ocultar: no se muestra en el cuadro diario */
 function aplicarAjustes(D){
-  (D.ajustes||[]).filter(a=>a.tipo==='moverTV').forEach(a=>{
+  (D.ajustes||[]).filter(a=>a.tipo==='moverTV'||a.tipo==='unir').forEach(a=>{
     const de = D.detalle.find(r=>r.f===a.f && r.id===a.de), para = D.detalle.find(r=>r.f===a.f && r.id===a.a);
     if(!de || !para) return;
-    para.tTV += de.tTV; para.tE += de.tE; para.man += de.man; para.tOt += de.tOt;
-    de.tTV = 0; de.tE = 0; de.man = 0; de.tOt = 0;
+    const campos = a.tipo==='unir' ? ['tTV','tE','man','tOt','gest','msj','band','entAt','entSR'] : ['tTV','tE','man','tOt'];
+    campos.forEach(k=>{ para[k] = (para[k]||0) + (de[k]||0); de[k] = 0; });
   });
   return D;
 }
