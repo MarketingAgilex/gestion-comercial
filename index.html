@@ -415,7 +415,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         <dt>No transferidos / % no transferido</dt><dd>Leads asignados − transferidos; el % se calcula sobre los leads asignados de cada asesora LQ y del total del área.</dd>
         <dt>Equipo</dt><dd>Si alguien de otro equipo recibe 5 o más leads nuevos del enrutador en un día, ese día sus cifras suman a LQ (apoyo), igual que en el reporte.</dd>
         <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
-        <dt>Leads manuales (LQ)</dt><dd>Leads que las asesoras LQ registran a mano en la pestaña “Leads manuales” (CEA, Senior, MX-USA-ECU). Se suman a lo asignado a Televentas por cada asesora (y a su % asignado), no a lo gestionado ni a los leads asignados.</dd>
+        <dt>Leads manuales (LQ)</dt><dd>Leads que las asesoras LQ asignan a mano, registrados en la pestaña “Leads manuales” (CEA, Televenta, Senior, MX-USA-ECU). Se suman a lo asignado a Televentas por cada asesora (y a su % asignado), no a lo gestionado ni a los leads asignados.</dd>
         <dt>Motivos de no calificación</dt><dd>Contactos de asesoras LQ con un motivo de no calificado y estado distinto de “Calificado”, según la fecha de la calificación (pestaña “Calificación detalle”).</dd>
         <dt>Ventas cerradas</dt><dd>Contactos que pasaron a “Resultado de contacto = Venta realizada” ese día, una vez por cliente, desde el 1 de diciembre de 2026. Se asignan al asesor que cerró. % cierre = ventas ÷ chats asignados (equipos de cierre: Televentas y Retail).</dd>
         <dt>Fuente</dt><dd>Google Sheet <strong>Reporte_Comercial_AGILONE</strong> (historial de GHL), leído en vivo cada vez que se abre el tablero o se oprime <strong>Actualizar</strong>.</dd>
@@ -508,7 +508,7 @@ async function gviz(id, hoja, raw){
 /* Leads manuales de LQ: pestaña "Leads manuales" (tabla Leads manuales | CEA | SENIOR | MX - USA - ECU, en cualquier lugar de la hoja).
    Se suman a lo asignado a Televentas por cada asesora. */
 async function leerManuales(id){
-  for(const h of ['Leads manuales','Leads Manuales','LEADS MANUALES']){ try{ const g = await gviz(id, h, true); if(g && g.length) return g; }catch(e){} }
+  for(const h of ['Leads manuales','Leads Manuales','leads manuales','LEADS MANUALES']){ try{ const g = await gviz(id, h, true); if(g && g.length) return g; }catch(e){} }
   return [];
 }
 function aplicarManuales(det, grid){
