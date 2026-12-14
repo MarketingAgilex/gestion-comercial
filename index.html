@@ -416,7 +416,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         <dt>Equipo</dt><dd>Si alguien de otro equipo recibe 5 o más leads nuevos del enrutador en un día, ese día sus cifras suman a LQ (apoyo), igual que en el reporte.</dd>
         <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
         <dt>Leads manuales (LQ)</dt><dd>Leads que las asesoras LQ asignan a mano, registrados en la pestaña “Leads manuales” (CEA, Televenta, Senior, MX-USA-ECU). Se suman a lo asignado a Televentas por cada asesora (y a su % asignado), no a lo gestionado ni a los leads asignados.</dd>
-        <dt>Motivos de no calificación</dt><dd>Contactos de asesoras LQ con un motivo de no calificado y estado distinto de “Calificado”, según la fecha de la calificación (pestaña “Calificación detalle”).</dd>
+        <dt>Motivos de no asignación</dt><dd>Contactos de asesoras LQ con un motivo de no calificado y estado distinto de “Calificado”, según la fecha de la calificación (pestaña “Calificación detalle”).</dd>
         <dt>Ventas cerradas</dt><dd>Contactos que pasaron a “Resultado de contacto = Venta realizada” ese día, una vez por cliente, desde el 1 de diciembre de 2026. Se asignan al asesor que cerró. % cierre = ventas ÷ chats asignados (equipos de cierre: Televentas y Retail).</dd>
         <dt>Fuente</dt><dd>Google Sheet <strong>Reporte_Comercial_AGILONE</strong> (historial de GHL), leído en vivo cada vez que se abre el tablero o se oprime <strong>Actualizar</strong>.</dd>
       </dl>
@@ -769,7 +769,7 @@ function renderCuadro(){
   const mots = (DATA.motivos||[]).filter(x=>x.f===f).sort((a,b)=>b.n-a.n);
   const totMot = mots.reduce((s,x)=>s+x.n,0), maxMot = Math.max(1,...mots.map(x=>x.n));
   $('cqMot').hidden = !mots.length;
-  $('cqMot').innerHTML = mots.length ? `<h5>Motivos de no calificación · LQ<span>Contactos que LQ no calificó, por motivo · <b>${fmt(totMot)}</b> en total</span></h5>
+  $('cqMot').innerHTML = mots.length ? `<h5>Motivos de no asignación · LQ</h5>
     <div class="mot-grid">${mots.map(x=>`<div class="mot"><span class="nm">${esc(x.motivo)}</span><span class="tk"><b style="width:${x.n/maxMot*100}%"></b></span><span class="n">${fmt(x.n)}</span><span class="p">${fmtP(pct(x.n,totMot))}</span></div>`).join('')}</div>` : '';
   const leads = (DATA.porDia.find(p=>p.f===f)||{}).leads;
   $('cqResumen').innerHTML = `Leads nuevos del día: <strong>${fmt(leads)}</strong> · Gestionados por LQ: <strong>${fmt(lqGestF)}</strong> · Ventas: <strong>${hayVentas?fmt(venAll):'–'}</strong>${hayVentas&&lqGestF?` · Cierre vs. gestionado por LQ: <strong>${fmtP(pct(venAll,lqGestF))}</strong>`:''}`;
