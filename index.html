@@ -416,7 +416,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         <dt>Equipo</dt><dd>Si alguien de otro equipo recibe 5 o más leads nuevos del enrutador en un día, ese día sus cifras suman a LQ (apoyo), igual que en el reporte.</dd>
         <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
         <dt>Leads manuales (LQ)</dt><dd>Leads que las asesoras LQ asignan a mano, registrados en la pestaña “Leads manuales” (CEA, Televenta, Senior, MX-USA-ECU). Se suman a lo asignado a Televentas por cada asesora (y a su % asignado), no a lo gestionado ni a los leads asignados.</dd>
-        <dt>Motivos de no asignación</dt><dd>Contactos de asesoras LQ con un motivo de no calificado y estado distinto de “Calificado”, según la fecha de la calificación (pestaña “Calificación detalle”).</dd>
+        <dt>Motivos de no asignación</dt><dd>Todos los contactos de asesoras LQ con un motivo de no calificado, según la fecha de la calificación (pestaña “Calificación detalle”).</dd>
         <dt>Ventas cerradas</dt><dd>Contactos que pasaron a “Resultado de contacto = Venta realizada” ese día, una vez por cliente, desde el 1 de diciembre de 2026. Se asignan al asesor que cerró. % cierre = ventas ÷ chats asignados (equipos de cierre: Televentas y Retail).</dd>
         <dt>Fuente</dt><dd>Google Sheet <strong>Reporte_Comercial_AGILONE</strong> (historial de GHL), leído en vivo cada vez que se abre el tablero o se oprime <strong>Actualizar</strong>.</dd>
       </dl>
@@ -526,11 +526,11 @@ function aplicarManuales(det, grid){
     if(r) r[18] = (r[18]||0) + tot;
   }
 }
-/* Motivos de no calificación de LQ (pestaña "Calificación detalle"): contactos de asesoras LQ con motivo y estado distinto de Calificado, por fecha de calificación */
+/* Motivos de no asignación de LQ (pestaña "Calificación detalle"): todos los contactos de asesoras LQ con motivo, por fecha de calificación */
 function contarMotivos(rows){
   const m = {};
   rows.forEach(r=>{ const mot = String(r['motivo no calificado']??'').trim(); if(!mot) return;
-    if(String(r.equipo||'').trim()!=='LQ') return; if(norm(r['estado lq'])==='calificado') return;
+    if(String(r.equipo||'').trim()!=='LQ') return;
     const f = isoFromCell(r['fecha de la calificacion']); if(!/^\d{4}-\d{2}-\d{2}$/.test(f)) return;
     const k=f+'|'+mot; m[k]=(m[k]||0)+1; });
   return Object.entries(m).map(([k,n])=>{ const [f,mot]=k.split('|'); return [f,mot,n]; });
