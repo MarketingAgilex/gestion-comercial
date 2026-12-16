@@ -416,7 +416,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 0 30px}
         <dt>Equipo</dt><dd>Si alguien de otro equipo recibe 5 o más leads nuevos del enrutador en un día, ese día sus cifras suman a LQ (apoyo), igual que en el reporte.</dd>
         <dt>Chats sin asignar</dt><dd>Contactos en la bandeja “Sin asignar” (sin dueño) en el día.</dd>
         <dt>Leads manuales (LQ)</dt><dd>Leads que las asesoras LQ asignan a mano, registrados en la pestaña “Leads manuales” (CEA, Televenta, Senior, MX-USA-ECU). Se suman a lo asignado a Televentas por cada asesora (y a su % asignado), no a lo gestionado ni a los leads asignados.</dd>
-        <dt>Motivos de no asignación</dt><dd>Todos los motivos de no calificado de las asesoras LQ del día, tal como aparecen en la pestaña “Calificación por asesor” del reporte.</dd>
+        <dt>Motivos de no asignación</dt><dd>Todos los motivos de no calificado de las asesoras LQ del día, tal como aparecen en la pestaña “Calificación por asesor” del reporte. Desde el 15 de diciembre, los contactos con temperatura “SIN PRIORIDAD - Sin clasificar” y sin motivo se suman a “No responde”.</dd>
         <dt>Ventas cerradas</dt><dd>Contactos que pasaron a “Resultado de contacto = Venta realizada” ese día, una vez por cliente, desde el 1 de diciembre de 2026. Se asignan al asesor que cerró. % cierre = ventas ÷ chats asignados (equipos de cierre: Televentas y Retail).</dd>
         <dt>Fuente</dt><dd>Google Sheet <strong>Reporte_Comercial_AGILONE</strong> (historial de GHL), leído en vivo cada vez que se abre el tablero o se oprime <strong>Actualizar</strong>.</dd>
       </dl>
@@ -535,15 +535,21 @@ function aplicarManuales(det, grid){
   }
 }
 /* Motivos de no asignación de LQ: suma de las columnas "Motivo: …" de la pestaña "Calificación por asesor" (equipo LQ) */
-function contarMotivos(rows, fecha){
+/* Desde el 15 dic: contactos LQ con temperatura "SIN PRIORIDAD - Sin clasificar" y sin motivo cuentan como "No responde" */
+const SIN_PRIORIDAD_DESDE = '2026-12-15';
+function contarMotivos(rows, fecha, det){
   const m = {};
+  if(det && fecha >= SIN_PRIORIDAD_DESDE){
+    const n = det.filter(r=>String(r.equipo||'').trim()==='LQ' && norm(r['temperatura comercial']).includes('sin prioridad') && !String(r['motivo no calificado']??'').trim()).length;
+    if(n) m['No responde'] = n;
+  }
   rows.forEach(r=>{ if(String(r.equipo||'').trim()!=='LQ') return;
     Object.keys(r).forEach(k=>{ if(!k.startsWith('motivo:')) return; const v=Number(r[k]); if(!v) return;
       const orig = (rows._labels&&rows._labels[k]) || k; const mot = orig.split(':').slice(1).join(':').trim().replace(/^./,c=>c.toUpperCase()); m[mot]=(m[mot]||0)+v; }); });
   return Object.entries(m).map(([mot,n])=>[fecha,mot,n]);
 }
 async function fromSheet(id){
-  const [d, pdRows, manRows, calRows] = await Promise.all([gviz(id, HOJAS.detalle), gviz(id, HOJAS.dia).catch(()=>[]), leerManuales(id), gviz(id, 'Calificación por asesor').catch(()=>[])]);
+  const [d, pdRows, manRows, calRows, calDet] = await Promise.all([gviz(id, HOJAS.detalle), gviz(id, HOJAS.dia).catch(()=>[]), leerManuales(id), gviz(id, 'Calificación por asesor').catch(()=>[]), gviz(id, 'Calificación detalle').catch(()=>[])]);
   const num = v => (v==null||v===''||isNaN(Number(v))) ? null : Number(v);
   const det = d.filter(r=>r.fecha!=null && r.asesor).map(r=>[isoFromCell(r.fecha), String(r.asesorid), String(r.asesor).trim(), String(r.equipo||'').trim(),
     num(r.asignadosrecibidos), num(r.enbandejadia), num(r.chatsgestionados), num(r.atencionpct), num(r.mensajesenviados), num(r.entrantesatendidos), num(r.entrantessinrespuesta), num(r.respuestaprommin), num(r.reasignadosquitados),
@@ -552,7 +558,7 @@ async function fromSheet(id){
   const pick = (r,...k) => { for(const x of k) if(r[x]!=null) return num(r[x]); return null; };
   const pdia = pdRows.filter(r=>r.fecha!=null).map(r=>[isoFromCell(r.fecha), pick(r,'leads que entraron','leads ingresados'), pick(r,'asignados a lq','chats asignados'), pick(r,'chats gestionados (todas las etapas)','chats gestionados')]);
   const fechasDet = new Set(det.map(r=>r[0]));
-  return {detalle:det, porDia:pdia, motivos:contarMotivos(calRows, [...fechasDet].sort().pop())};
+  return {detalle:det, porDia:pdia, motivos:contarMotivos(calRows, [...fechasDet].sort().pop(), calDet)};
 }
 /* Lee todos los archivos (un Google Sheet por mes) y une los datos; si una fecha está en dos archivos, gana el más reciente de la lista */
 async function fromSheets(){
