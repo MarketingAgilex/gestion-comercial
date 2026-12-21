@@ -516,7 +516,7 @@ async function gviz(id, hoja, raw){
 /* Leads manuales de LQ: pestaña "Leads manuales" (tabla Leads manuales | CEA | SENIOR | MX - USA - ECU, en cualquier lugar de la hoja).
    Se suman a lo asignado a Televentas por cada asesora. */
 async function leerManuales(id){
-  for(const h of ['Leads manuales','Leads Manuales','leads manuales','LEADS MANUALES']){ try{ const g = await gviz(id, h, true); if(g && g.length) return g; }catch(e){} }
+  for(const h of ['Leads manuales','Leads Manuales','leads manuales','LEADS MANUALES','leads manuales ','Leads manuales ','Leads Manuales ']){ try{ const g = await gviz(id, h, true); if(g && g.length) return g; }catch(e){} }
   return [];
 }
 function aplicarManuales(det, grid){
