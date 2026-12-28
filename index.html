@@ -524,7 +524,11 @@ function aplicarManuales(det, grid){
   const fechas = [...new Set(det.map(r=>r[0]))].sort(); const fDef = fechas[fechas.length-1];
   let hr=-1, nc=-1;
   grid.forEach((row,ri)=>{ if(hr<0) row.forEach((v,ci)=>{ const t=norm(v); if(hr<0 && (t==='leads manuales'||t==='manual agilone'||t==='asesora'||t==='asesor')){ hr=ri; nc=ci; } }); });
-  if(hr<0) return;
+  if(hr<0){ // sin encabezado: ubicar la columna de nombres por los asesores del día
+    const noms = new Set(det.filter(x=>x[0]===fDef).map(x=>norm(x[2])));
+    grid.forEach((row,ri)=>{ if(hr<0) row.forEach((v,ci)=>{ if(hr<0 && noms.has(norm(v))){ hr=ri-1; nc=ci; } }); });
+  }
+  if(hr<0 && nc<0) return;
   for(let ri=hr+1; ri<grid.length; ri++){
     const row = grid[ri]; const nombre = norm(row[nc]);
     if(!nombre) continue; if(nombre.startsWith('total')) break;
