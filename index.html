@@ -550,6 +550,12 @@ function contarMotivos(rows, fecha, det){
   rows.forEach(r=>{ if(String(r.equipo||'').trim()!=='LQ') return;
     Object.keys(r).forEach(k=>{ if(!k.startsWith('motivo:')) return; const v=Number(r[k]); if(!v) return;
       const orig = (rows._labels&&rows._labels[k]) || k; const mot = orig.split(':').slice(1).join(':').trim().replace(/^./,c=>c.toUpperCase()); m[mot]=(m[mot]||0)+v; }); });
+  // Motivos que solo aparecen en "Calificación detalle" (p. ej. Spam, Rastreo) y no tienen columna en "Calificación por asesor"
+  if(det){
+    const cols = new Set(Object.keys(rows._labels||{}).concat(rows.length?Object.keys(rows[0]):[]).filter(k=>k.startsWith('motivo:')).map(k=>norm(k.split(':').slice(1).join(':'))));
+    det.forEach(r=>{ if(String(r.equipo||'').trim()!=='LQ') return; const v=String(r['motivo no calificado']??'').trim(); if(!v || cols.has(norm(v))) return;
+      const mot=v.replace(/^./,c=>c.toUpperCase()); m[mot]=(m[mot]||0)+1; });
+  }
   return Object.entries(m).map(([mot,n])=>[fecha,mot,n]);
 }
 async function fromSheet(id){
