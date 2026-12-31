@@ -485,7 +485,7 @@ function aplicarAjustes(D){
   (D.ajustes||[]).filter(a=>a.tipo==='moverTV'||a.tipo==='unir').forEach(a=>{
     const de = D.detalle.find(r=>r.f===a.f && r.id===a.de), para = D.detalle.find(r=>r.f===a.f && r.id===a.a);
     if(!de || !para) return;
-    const campos = a.tipo==='unir' ? ['tTV','tE','man','tOt','gest','msj','band','entAt','entSR'] : ['tTV','tE','man','tOt'];
+    const campos = (a.tipo==='unir' ? ['tTV','tE','man','tOt','gest','msj','band','entAt','entSR'] : ['tTV','tE','man','tOt']).concat(a.rec ? ['rec'] : []);
     campos.forEach(k=>{ para[k] = (para[k]||0) + (de[k]||0); de[k] = 0; });
   });
   return D;
